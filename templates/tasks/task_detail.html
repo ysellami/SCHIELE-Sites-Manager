@@ -1,0 +1,390 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ task.titre }} - Station FollowUp{% endblock %}
+
+{% block extra_css %}
+<style>
+    .task-detail-container {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 2rem 0;
+    }
+    
+    .task-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(20px);
+        border-radius: 24px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        overflow: hidden;
+    }
+    
+    .task-header {
+        background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+        color: white;
+        padding: 2rem;
+        text-align: center;
+    }
+    
+    .task-body {
+        padding: 2rem;
+    }
+    
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 2rem;
+        margin-bottom: 2rem;
+    }
+    
+    .info-card {
+        background: #f8fafc;
+        border-radius: 16px;
+        padding: 1.5rem;
+        border: 1px solid #e2e8f0;
+    }
+    
+    .info-card h3 {
+        color: #1e293b;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+    }
+    
+    .info-card h3 i {
+        margin-right: 0.5rem;
+        color: #3b82f6;
+    }
+    
+    .info-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    
+    .info-item:last-child {
+        border-bottom: none;
+    }
+    
+    .info-label {
+        font-weight: 500;
+        color: #64748b;
+    }
+    
+    .info-value {
+        font-weight: 600;
+        color: #1e293b;
+    }
+    
+    .status-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    
+    .status-a_faire { background: #dbeafe; color: #1d4ed8; }
+    .status-en_cours { background: #fef3c7; color: #d97706; }
+    .status-en_attente { background: #fde68a; color: #92400e; }
+    .status-terminee { background: #d1fae5; color: #065f46; }
+    
+    .priority-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    
+    .priority-basse { background: #d1fae5; color: #065f46; }
+    .priority-normale { background: #dbeafe; color: #1d4ed8; }
+    .priority-haute { background: #fed7d7; color: #c53030; }
+    .priority-critique { background: #fecaca; color: #991b1b; }
+    
+    .progress-bar {
+        width: 100%;
+        height: 8px;
+        background: #e2e8f0;
+        border-radius: 4px;
+        overflow: hidden;
+    }
+    
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #3b82f6, #1d4ed8);
+        transition: width 0.3s ease;
+    }
+    
+    .btn-group {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        justify-content: center;
+        margin-top: 2rem;
+        padding-top: 2rem;
+        border-top: 1px solid #e2e8f0;
+    }
+    
+    .btn {
+        padding: 0.75rem 1.5rem;
+        border-radius: 12px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.2s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .btn-primary {
+        background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+        color: white;
+    }
+    
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(59, 130, 246, 0.3);
+    }
+    
+    .btn-secondary {
+        background: #6b7280;
+        color: white;
+    }
+    
+    .btn-secondary:hover {
+        background: #4b5563;
+        transform: translateY(-1px);
+    }
+    
+    .btn-danger {
+        background: #dc2626;
+        color: white;
+    }
+    
+    .btn-danger:hover {
+        background: #b91c1c;
+        transform: translateY(-1px);
+    }
+    
+    .description-card {
+        background: #f8fafc;
+        border-radius: 16px;
+        padding: 1.5rem;
+        border: 1px solid #e2e8f0;
+        margin-bottom: 2rem;
+    }
+    
+    .description-card h3 {
+        color: #1e293b;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+    }
+    
+    .description-card h3 i {
+        margin-right: 0.5rem;
+        color: #3b82f6;
+    }
+    
+    .description-text {
+        color: #64748b;
+        line-height: 1.6;
+        white-space: pre-wrap;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="task-detail-container">
+    <div class="container mx-auto px-4">
+        <div class="max-w-6xl mx-auto">
+            <div class="task-card">
+                <div class="task-header">
+                    <h1 class="text-3xl font-bold mb-2">{{ task.titre }}</h1>
+                    <div class="flex justify-center items-center space-x-4">
+                        <span class="status-badge status-{{ task.statut }}">
+                            {{ task.get_statut_display }}
+                        </span>
+                        <span class="priority-badge priority-{{ task.priorite }}">
+                            {{ task.get_priorite_display }}
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="task-body">
+                    <!-- Description -->
+                    {% if task.description %}
+                    <div class="description-card">
+                        <h3>
+                            <i class="fas fa-align-left"></i>
+                            Description
+                        </h3>
+                        <div class="description-text">{{ task.description }}</div>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Informations principales -->
+                    <div class="info-grid">
+                        <!-- Informations générales -->
+                        <div class="info-card">
+                            <h3>
+                                <i class="fas fa-info-circle"></i>
+                                Informations générales
+                            </h3>
+                            <div class="info-item">
+                                <span class="info-label">Site</span>
+                                <span class="info-value">
+                                    {% if task.site %}
+                                        <a href="{% url 'sites:detail' task.site.pk %}" class="text-blue-600 hover:text-blue-800">
+                                            {{ task.site.libelle }}
+                                        </a>
+                                    {% else %}
+                                        Non assigné
+                                    {% endif %}
+                                </span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Catégorie</span>
+                                <span class="info-value">
+                                    {% if task.categorie %}
+                                        <span class="inline-flex items-center">
+                                            <span class="w-3 h-3 rounded-full mr-2" style="background-color: {{ task.categorie.couleur }}"></span>
+                                            {{ task.categorie.nom }}
+                                        </span>
+                                    {% else %}
+                                        Non définie
+                                    {% endif %}
+                                </span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Assigné à</span>
+                                <span class="info-value">
+                                    {% if task.assignee %}
+                                        {{ task.assignee.get_full_name|default:task.assignee.email }}
+                                    {% else %}
+                                        Non assigné
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <!-- Planning -->
+                        <div class="info-card">
+                            <h3>
+                                <i class="fas fa-calendar-alt"></i>
+                                Planning
+                            </h3>
+                            <div class="info-item">
+                                <span class="info-label">Date de début</span>
+                                <span class="info-value">
+                                    {% if task.date_debut %}
+                                        {{ task.date_debut|date:"d/m/Y H:i" }}
+                                    {% else %}
+                                        Non définie
+                                    {% endif %}
+                                </span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Date d'échéance</span>
+                                <span class="info-value">
+                                    {% if task.date_echeance %}
+                                        {{ task.date_echeance|date:"d/m/Y" }}
+                                    {% else %}
+                                        Non définie
+                                    {% endif %}
+                                </span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Temps estimé</span>
+                                <span class="info-value">
+                                    {% if task.temps_estime %}
+                                        {{ task.temps_estime }}
+                                    {% else %}
+                                        Non défini
+                                    {% endif %}
+                                </span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Temps passé</span>
+                                <span class="info-value">
+                                    {% if task.temps_passe %}
+                                        {{ task.temps_passe }}
+                                    {% else %}
+                                        Aucun
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <!-- Avancement -->
+                        <div class="info-card">
+                            <h3>
+                                <i class="fas fa-chart-line"></i>
+                                Avancement
+                            </h3>
+                            <div class="info-item">
+                                <span class="info-label">Progression</span>
+                                <span class="info-value">{{ task.avancement }}%</span>
+                            </div>
+                            <div class="mt-3">
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: {{ task.avancement }}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Métadonnées -->
+                        <div class="info-card">
+                            <h3>
+                                <i class="fas fa-history"></i>
+                                Historique
+                            </h3>
+                            <div class="info-item">
+                                <span class="info-label">Créé par</span>
+                                <span class="info-value">
+                                    {% if task.created_by %}
+                                        {{ task.created_by.get_full_name|default:task.created_by.email }}
+                                    {% else %}
+                                        Inconnu
+                                    {% endif %}
+                                </span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Date de création</span>
+                                <span class="info-value">{{ task.date_creation|date:"d/m/Y H:i" }}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Dernière modification</span>
+                                <span class="info-value">{{ task.updated_at|date:"d/m/Y H:i" }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Boutons d'action -->
+                    <div class="btn-group">
+                        <a href="{% url 'tasks:kanban' %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i>
+                            Retour au Kanban
+                        </a>
+                        <a href="{% url 'tasks:edit' task.pk %}" class="btn btn-primary">
+                            <i class="fas fa-edit"></i>
+                            Modifier
+                        </a>
+                        <a href="{% url 'tasks:delete' task.pk %}" class="btn btn-danger">
+                            <i class="fas fa-trash"></i>
+                            Supprimer
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

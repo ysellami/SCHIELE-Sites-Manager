@@ -1,0 +1,1249 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ site.code_station }} - {{ site.libelle }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/frappe-gantt@0.6.1/dist/frappe-gantt.css">
+<style>
+    .detail-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 16px;
+        padding: 24px;
+        margin-bottom: 24px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .detail-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 16px;
+        padding: 32px;
+        margin-bottom: 32px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .detail-header::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 200px;
+        height: 200px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 50%;
+        transform: translate(50px, -50px);
+    }
+
+    .status-badge {
+        padding: 8px 16px;
+        border-radius: 25px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        display: inline-block;
+        margin-bottom: 16px;
+    }
+
+    .progress-circle {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        background: conic-gradient(#10b981 0deg, #10b981 var(--progress), #e5e7eb var(--progress), #e5e7eb 360deg);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        margin: 0 auto 20px;
+    }
+
+    .progress-circle::before {
+        content: '';
+        width: 90px;
+        height: 90px;
+        border-radius: 50%;
+        background: white;
+        position: absolute;
+    }
+
+    .progress-text {
+        position: relative;
+        z-index: 1;
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #1f2937;
+    }
+
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+
+    .info-item {
+        display: flex;
+        align-items: center;
+        padding: 12px;
+        background: rgba(249, 250, 251, 0.8);
+        border-radius: 12px;
+        border-left: 4px solid #667eea;
+    }
+
+    .info-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        margin-right: 12px;
+        flex-shrink: 0;
+    }
+    
+    .info-content {
+        flex: 1;
+    }
+    
+    .info-label {
+        font-size: 0.8rem;
+        color: #6b7280;
+        margin-bottom: 2px;
+    }
+    
+    .info-value {
+        font-weight: 600;
+        color: #1f2937;
+    }
+    
+    .phase-timeline {
+        position: relative;
+        padding-left: 30px;
+    }
+    
+    .phase-timeline::before {
+        content: '';
+        position: absolute;
+        left: 15px;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: #e5e7eb;
+    }
+    
+    .phase-item {
+        position: relative;
+        margin-bottom: 24px;
+        padding: 16px;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    
+    .phase-item::before {
+        content: '';
+        position: absolute;
+        left: -23px;
+        top: 20px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #e5e7eb;
+        border: 3px solid white;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    
+    .phase-item.completed::before {
+        background: #10b981;
+    }
+    
+    .phase-item.in-progress::before {
+        background: #f59e0b;
+    }
+    
+    .phase-title {
+        font-weight: 600;
+        color: #1f2937;
+        margin-bottom: 8px;
+    }
+    
+    .phase-dates {
+        display: flex;
+        gap: 16px;
+        font-size: 0.9rem;
+        color: #6b7280;
+    }
+    
+    .financial-summary {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+        border-radius: 16px;
+        padding: 24px;
+        text-align: center;
+    }
+    
+    .financial-item {
+        margin-bottom: 16px;
+    }
+    
+    .financial-amount {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 4px;
+    }
+    
+    .financial-label {
+        font-size: 0.9rem;
+    }
+
+    /* Styles pour le diagramme de Gantt */
+    .gantt-container {
+        background: white;
+        border-radius: 16px;
+        padding: 24px;
+        margin-bottom: 24px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+
+    .gantt-header {
+        display: flex;
+        justify-content: between;
+        align-items: center;
+        margin-bottom: 20px;
+        padding-bottom: 16px;
+        border-bottom: 2px solid #e5e7eb;
+    }
+
+    .gantt-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #1f2937;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .gantt-controls {
+        display: flex;
+        gap: 8px;
+    }
+
+    .gantt-btn {
+        padding: 6px 12px;
+        border: 1px solid #d1d5db;
+        background: white;
+        border-radius: 6px;
+        font-size: 0.875rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .gantt-btn:hover {
+        background: #f3f4f6;
+        border-color: #9ca3af;
+    }
+
+    .gantt-btn.active {
+        background: #3b82f6;
+        color: white;
+        border-color: #3b82f6;
+    }
+
+    #gantt-chart {
+        min-height: 400px;
+        overflow-x: auto;
+    }
+
+    /* Section commentaires */
+    .comments-section {
+        background: #f8fafc;
+        border-radius: 16px;
+        padding: 24px;
+        margin-bottom: 24px;
+        border-left: 4px solid #3b82f6;
+    }
+
+    .comments-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #1f2937;
+        margin-bottom: 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .comments-content {
+        background: white;
+        padding: 16px;
+        border-radius: 8px;
+        border: 1px solid #e5e7eb;
+        font-size: 0.95rem;
+        line-height: 1.6;
+        color: #374151;
+    }
+
+    .no-comments {
+        color: #9ca3af;
+        font-style: italic;
+        text-align: center;
+        padding: 20px;
+    }
+
+    /* Responsive design */
+    @media (max-width: 768px) {
+        .gantt-container {
+            padding: 16px;
+        }
+
+        .gantt-header {
+            flex-direction: column;
+            gap: 12px;
+            align-items: flex-start;
+        }
+
+        .gantt-controls {
+            width: 100%;
+            justify-content: center;
+        }
+
+        #gantt-chart {
+            font-size: 12px;
+        }
+    }
+        opacity: 0.9;
+    }
+    
+    .criticite-indicator {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 8px;
+    }
+    
+    .action-buttons {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+    
+    .btn-action {
+        padding: 12px 24px;
+        border-radius: 12px;
+        font-weight: 600;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.2s ease;
+        border: none;
+        cursor: pointer;
+    }
+    
+    .btn-primary-custom {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+    
+    .btn-secondary-custom {
+        background: rgba(107, 114, 128, 0.1);
+        color: #374151;
+        border: 1px solid #d1d5db;
+    }
+    
+    .btn-action:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+    
+    .coordinates-map {
+        height: 200px;
+        border-radius: 12px;
+        overflow: hidden;
+        background: #f3f4f6;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #6b7280;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <!-- En-tête détaillé -->
+    <div class="detail-header">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <div class="d-flex align-items-center mb-3">
+                    <h1 class="h2 mb-0 me-3">{{ site.code_station }}</h1>
+                    {% if site.criticite == 'faible' %}
+                        <span class="criticite-indicator" style="background-color: #10b981;" title="Criticité Faible"></span>
+                    {% elif site.criticite == 'moyenne' %}
+                        <span class="criticite-indicator" style="background-color: #f59e0b;" title="Criticité Moyenne"></span>
+                    {% elif site.criticite == 'elevee' %}
+                        <span class="criticite-indicator" style="background-color: #f97316;" title="Criticité Élevée"></span>
+                    {% else %}
+                        <span class="criticite-indicator" style="background-color: #ef4444;" title="Criticité Critique"></span>
+                    {% endif %}
+                </div>
+                <h2 class="h4 mb-3 opacity-90">{{ site.libelle }}</h2>
+                
+                <!-- Statut -->
+                {% if site.statut == 'non_lance' %}
+                    <span class="status-badge" style="background-color: #6b7280;">
+                        <i class="fas fa-pause me-2"></i>{{ site.get_statut_display }}
+                    </span>
+                {% elif site.statut == 'en_preparation' %}
+                    <span class="status-badge" style="background-color: #f59e0b;">
+                        <i class="fas fa-cog me-2"></i>{{ site.get_statut_display }}
+                    </span>
+                {% elif site.statut == 'en_execution' %}
+                    <span class="status-badge" style="background-color: #3b82f6;">
+                        <i class="fas fa-hammer me-2"></i>{{ site.get_statut_display }}
+                    </span>
+                {% elif site.statut == 'livre' or site.statut == 'receptionne' %}
+                    <span class="status-badge" style="background-color: #10b981;">
+                        <i class="fas fa-check me-2"></i>{{ site.get_statut_display }}
+                    </span>
+                {% else %}
+                    <span class="status-badge" style="background-color: #8b5cf6;">
+                        <i class="fas fa-play me-2"></i>{{ site.get_statut_display }}
+                    </span>
+                {% endif %}
+                
+                <div class="mt-3">
+                    <small class="opacity-75">
+                        <i class="fas fa-map-marker-alt me-1"></i>
+                        {{ site.region }} - {{ site.province }}
+                    </small>
+                </div>
+            </div>
+            <div class="col-md-4 text-center">
+                <div class="progress-circle" style="--progress: {{ site.avancement }}deg;">
+                    <div class="progress-text">{{ site.avancement }}%</div>
+                </div>
+                <div class="text-center">
+                    <strong>Avancement Global</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Informations principales -->
+        <div class="col-lg-8">
+            <!-- Informations de base -->
+            <div class="detail-card">
+                <h3 class="h5 mb-4">
+                    <i class="fas fa-info-circle me-2 text-primary"></i>
+                    Informations Générales
+                </h3>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <div class="info-icon">
+                            <i class="fas fa-industry"></i>
+                        </div>
+                        <div class="info-content">
+                            <div class="info-label">Type de Traitement</div>
+                            <div class="info-value">{{ site.get_type_de_traitement_display }}</div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-icon">
+                            <i class="fas fa-tint"></i>
+                        </div>
+                        <div class="info-content">
+                            <div class="info-label">Capacité</div>
+                            <div class="info-value">{{ site.capacite_en_lps|floatformat:1 }} L/s</div>
+                        </div>
+                    </div>
+                    {% if site.date_dos %}
+                    <div class="info-item">
+                        <div class="info-icon">
+                            <i class="fas fa-calendar-alt"></i>
+                        </div>
+                        <div class="info-content">
+                            <div class="info-label">Date d'OS</div>
+                            <div class="info-value">{{ site.date_dos|date:"d/m/Y" }}</div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% if site.date_dernier_forage %}
+                    <div class="info-item">
+                        <div class="info-icon">
+                            <i class="fas fa-drill"></i>
+                        </div>
+                        <div class="info-content">
+                            <div class="info-label">Dernier Forage</div>
+                            <div class="info-value">{{ site.date_dernier_forage|date:"d/m/Y" }}</div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    <div class="info-item">
+                        <div class="info-icon">
+                            <i class="fas fa-user-tie"></i>
+                        </div>
+                        <div class="info-content">
+                            <div class="info-label">Responsable</div>
+                            <div class="info-value">
+                                {% if site.responsable_site %}
+                                    {{ site.responsable_site.get_full_name|default:site.responsable_site.username }}
+                                {% else %}
+                                    Non assigné
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Études et validations -->
+            <div class="detail-card">
+                <h3 class="h5 mb-4">
+                    <i class="fas fa-clipboard-check me-2 text-success"></i>
+                    Études et Validations
+                </h3>
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <div class="text-center p-3">
+                            <i class="fas fa-pump-medical fa-2x mb-2 {% if site.essais_de_pompage %}text-success{% else %}text-muted{% endif %}"></i>
+                            <div class="fw-bold">Essais de Pompage</div>
+                            <div class="{% if site.essais_de_pompage %}text-success{% else %}text-muted{% endif %}">
+                                {% if site.essais_de_pompage %}✓ Réalisés{% else %}✗ Non réalisés{% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center p-3">
+                            <i class="fas fa-flask fa-2x mb-2 {% if site.analyse_de_la_qualite_deau %}text-success{% else %}text-muted{% endif %}"></i>
+                            <div class="fw-bold">Analyse Qualité Eau</div>
+                            <div class="{% if site.analyse_de_la_qualite_deau %}text-success{% else %}text-muted{% endif %}">
+                                {% if site.analyse_de_la_qualite_deau %}✓ Réalisée{% else %}✗ Non réalisée{% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center p-3">
+                            <i class="fas fa-stamp fa-2x mb-2 {% if site.validation_definitive_du_site_par_la_cls %}text-success{% else %}text-muted{% endif %}"></i>
+                            <div class="fw-bold">Validation CLS</div>
+                            <div class="{% if site.validation_definitive_du_site_par_la_cls %}text-success{% else %}text-muted{% endif %}">
+                                {% if site.validation_definitive_du_site_par_la_cls %}✓ Validé{% else %}✗ En attente{% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Situation du forage -->
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="p-3 border rounded">
+                            <div class="fw-bold text-muted mb-2">
+                                <i class="fas fa-drill me-2"></i>
+                                Situation du Forage
+                            </div>
+                            <div class="d-flex align-items-center">
+                                {% if site.situation_forage == 'non_realise' %}
+                                    <span class="badge bg-secondary me-2">Non réalisé</span>
+                                {% elif site.situation_forage == 'en_cours' %}
+                                    <span class="badge bg-warning me-2">En cours</span>
+                                {% elif site.situation_forage == 'termine' %}
+                                    <span class="badge bg-success me-2">Terminé</span>
+                                {% elif site.situation_forage == 'valide' %}
+                                    <span class="badge bg-primary me-2">Validé</span>
+                                {% endif %}
+                                <span>{{ site.get_situation_forage_display }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-3 border rounded">
+                            <div class="fw-bold text-muted mb-2">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                Risque de Pénalité
+                            </div>
+                            <div class="d-flex align-items-center">
+                                {% if site.risque_de_penalite %}
+                                    <span class="badge bg-danger me-2">Oui</span>
+                                    <i class="fas fa-exclamation-triangle text-danger"></i>
+                                {% else %}
+                                    <span class="badge bg-success me-2">Non</span>
+                                    <i class="fas fa-check text-success"></i>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Timeline des phases -->
+            <div class="detail-card">
+                <h3 class="h5 mb-4">
+                    <i class="fas fa-tasks me-2 text-info"></i>
+                    Phases de Travaux
+                </h3>
+                <div class="phase-timeline">
+                    <!-- Génie Civil -->
+                    <div class="phase-item {% if site.gc_debut and site.gc_fin %}completed{% elif site.gc_debut %}in-progress{% endif %}">
+                        <div class="phase-title">
+                            <i class="fas fa-hard-hat me-2"></i>
+                            Génie Civil
+                        </div>
+                        <div class="phase-dates">
+                            <span>
+                                <strong>Début:</strong> 
+                                {% if site.gc_debut %}{{ site.gc_debut|date:"d/m/Y" }}{% else %}-{% endif %}
+                            </span>
+                            <span>
+                                <strong>Fin:</strong> 
+                                {% if site.gc_fin %}{{ site.gc_fin|date:"d/m/Y" }}{% else %}-{% endif %}
+                            </span>
+                            {% if site.duree_gc %}
+                            <span>
+                                <strong>Durée:</strong> {{ site.duree_gc }} jours
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Raccordement EB -->
+                    <div class="phase-item {% if site.raccordement_eb_debut and site.raccordement_eb_fin %}completed{% elif site.raccordement_eb_debut %}in-progress{% endif %}">
+                        <div class="phase-title">
+                            <i class="fas fa-pipe me-2"></i>
+                            Raccordement Eau Brute
+                        </div>
+                        <div class="phase-dates">
+                            <span>
+                                <strong>Début:</strong> 
+                                {% if site.raccordement_eb_debut %}{{ site.raccordement_eb_debut|date:"d/m/Y" }}{% else %}-{% endif %}
+                            </span>
+                            <span>
+                                <strong>Fin:</strong> 
+                                {% if site.raccordement_eb_fin %}{{ site.raccordement_eb_fin|date:"d/m/Y" }}{% else %}-{% endif %}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Hydraulique interne -->
+                    <div class="phase-item {% if site.hydraulique_interne_debut and site.hydraulique_interne_fin %}completed{% elif site.hydraulique_interne_debut %}in-progress{% endif %}">
+                        <div class="phase-title">
+                            <i class="fas fa-water me-2"></i>
+                            Hydraulique Interne
+                        </div>
+                        <div class="phase-dates">
+                            <span>
+                                <strong>Début:</strong> 
+                                {% if site.hydraulique_interne_debut %}{{ site.hydraulique_interne_debut|date:"d/m/Y" }}{% else %}-{% endif %}
+                            </span>
+                            <span>
+                                <strong>Fin:</strong> 
+                                {% if site.hydraulique_interne_fin %}{{ site.hydraulique_interne_fin|date:"d/m/Y" }}{% else %}-{% endif %}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Raccordement ET -->
+                    <div class="phase-item {% if site.raccordement_et_debut and site.raccordement_et_fin %}completed{% elif site.raccordement_et_debut %}in-progress{% endif %}">
+                        <div class="phase-title">
+                            <i class="fas fa-faucet me-2"></i>
+                            Raccordement Eau Traitée
+                        </div>
+                        <div class="phase-dates">
+                            <span>
+                                <strong>Début:</strong> 
+                                {% if site.raccordement_et_debut %}{{ site.raccordement_et_debut|date:"d/m/Y" }}{% else %}-{% endif %}
+                            </span>
+                            <span>
+                                <strong>Fin:</strong> 
+                                {% if site.raccordement_et_fin %}{{ site.raccordement_et_fin|date:"d/m/Y" }}{% else %}-{% endif %}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Rejet -->
+                    <div class="phase-item {% if site.rejet_debut and site.rejet_fin %}completed{% elif site.rejet_debut %}in-progress{% endif %}">
+                        <div class="phase-title">
+                            <i class="fas fa-recycle me-2"></i>
+                            Système de Rejet
+                        </div>
+                        <div class="phase-dates">
+                            <span>
+                                <strong>Début:</strong> 
+                                {% if site.rejet_debut %}{{ site.rejet_debut|date:"d/m/Y" }}{% else %}-{% endif %}
+                            </span>
+                            <span>
+                                <strong>Fin:</strong> 
+                                {% if site.rejet_fin %}{{ site.rejet_fin|date:"d/m/Y" }}{% else %}-{% endif %}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Raccordement Électrique -->
+                    <div class="phase-item {% if site.raccord_elec_debut and site.raccord_elec_fin %}completed{% elif site.raccord_elec_debut %}in-progress{% endif %}">
+                        <div class="phase-title">
+                            <i class="fas fa-bolt me-2"></i>
+                            Raccordement Électrique
+                        </div>
+                        <div class="phase-dates">
+                            <span>
+                                <strong>Début:</strong> 
+                                {% if site.raccord_elec_debut %}{{ site.raccord_elec_debut|date:"d/m/Y" }}{% else %}-{% endif %}
+                            </span>
+                            <span>
+                                <strong>Fin:</strong> 
+                                {% if site.raccord_elec_fin %}{{ site.raccord_elec_fin|date:"d/m/Y" }}{% else %}-{% endif %}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Mise en service -->
+                    <div class="phase-item {% if site.mise_en_service_debut and site.mise_en_service_fin %}completed{% elif site.mise_en_service_debut %}in-progress{% endif %}">
+                        <div class="phase-title">
+                            <i class="fas fa-play-circle me-2"></i>
+                            Mise en Service
+                        </div>
+                        <div class="phase-dates">
+                            <span>
+                                <strong>Début:</strong> 
+                                {% if site.mise_en_service_debut %}{{ site.mise_en_service_debut|date:"d/m/Y" }}{% else %}-{% endif %}
+                            </span>
+                            <span>
+                                <strong>Fin:</strong> 
+                                {% if site.mise_en_service_fin %}{{ site.mise_en_service_fin|date:"d/m/Y" }}{% else %}-{% endif %}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar droite -->
+        <div class="col-lg-4">
+            <!-- Résumé financier -->
+            <div class="financial-summary mb-4">
+                <h4 class="h5 mb-4">
+                    <i class="fas fa-euro-sign me-2"></i>
+                    Résumé Financier
+                </h4>
+                <div class="financial-item">
+                    <div class="financial-amount">
+                        {% if site.budget_previsionnel %}
+                            {{ site.budget_previsionnel|floatformat:0 }} MAD
+                        {% else %}
+                            - MAD
+                        {% endif %}
+                    </div>
+                    <div class="financial-label">Budget Prévisionnel</div>
+                </div>
+                <div class="financial-item">
+                    <div class="financial-amount">{{ site.montant_facture|floatformat:0 }} MAD</div>
+                    <div class="financial-label">Montant Facturé</div>
+                </div>
+                <div class="financial-item">
+                    <div class="financial-amount">{{ site.montant_paye|floatformat:0 }} MAD</div>
+                    <div class="financial-label">Montant Payé</div>
+                </div>
+                <hr class="my-3" style="border-color: rgba(255,255,255,0.3);">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="financial-amount">{{ site.taux_facturation|floatformat:0 }}%</div>
+                        <div class="financial-label">Taux Facturation</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="financial-amount">{{ site.taux_encaissement|floatformat:0 }}%</div>
+                        <div class="financial-label">Taux Encaissement</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Responsables -->
+            <div class="detail-card">
+                <h4 class="h5 mb-3">
+                    <i class="fas fa-users me-2 text-primary"></i>
+                    Équipe Projet
+                </h4>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <div class="fw-bold text-muted mb-1">Chef de Projet</div>
+                            <div>
+                                {% if site.chef_projet %}
+                                    <i class="fas fa-user me-2"></i>{{ site.chef_projet.get_full_name|default:site.chef_projet.username }}
+                                {% elif site.chef_de_projet %}
+                                    <i class="fas fa-user me-2"></i>{{ site.chef_de_projet }}
+                                {% else %}
+                                    <span class="text-muted">Non assigné</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="fw-bold text-muted mb-1">Responsable Travaux</div>
+                            <div>
+                                {% if site.responsable_travaux %}
+                                    <i class="fas fa-hard-hat me-2"></i>{{ site.responsable_travaux }}
+                                {% else %}
+                                    <span class="text-muted">Non assigné</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="fw-bold text-muted mb-1">Responsable Site</div>
+                            <div>
+                                {% if site.responsable_site %}
+                                    <i class="fas fa-user-tie me-2"></i>{{ site.responsable_site.get_full_name|default:site.responsable_site.username }}
+                                {% else %}
+                                    <span class="text-muted">Non assigné</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <div class="fw-bold text-muted mb-1">Maître d'Œuvre</div>
+                            <div>
+                                {% if site.maitre_oeuvre %}
+                                    <i class="fas fa-building me-2"></i>{{ site.maitre_oeuvre }}
+                                {% else %}
+                                    <span class="text-muted">Non défini</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="fw-bold text-muted mb-1">Entreprise Principale</div>
+                            <div>
+                                {% if site.entreprise_principale %}
+                                    <i class="fas fa-industry me-2"></i>{{ site.entreprise_principale }}
+                                {% else %}
+                                    <span class="text-muted">Non définie</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Planning -->
+            <div class="detail-card">
+                <h4 class="h5 mb-3">
+                    <i class="fas fa-calendar me-2 text-warning"></i>
+                    Planning
+                </h4>
+
+                <!-- Dates contractuelles -->
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="fw-bold text-muted mb-1">Début contractuel</div>
+                        <div>
+                            {% if site.date_debut_contractuelle %}
+                                <i class="fas fa-calendar-alt me-2"></i>{{ site.date_debut_contractuelle|date:"d/m/Y" }}
+                            {% else %}
+                                <span class="text-muted">Non défini</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="fw-bold text-muted mb-1">Fin contractuelle</div>
+                        <div>
+                            {% if site.date_de_fin_contractuelle %}
+                                <i class="fas fa-calendar-alt me-2"></i>{{ site.date_de_fin_contractuelle|date:"d/m/Y" }}
+                                {% if site.is_en_retard %}
+                                    <span class="badge bg-danger ms-2">En retard</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-muted">Non défini</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dates réelles -->
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="fw-bold text-muted mb-1">Début réel</div>
+                        <div>
+                            {% if site.date_debut_effective %}
+                                <i class="fas fa-play me-2 text-success"></i>{{ site.date_debut_effective|date:"d/m/Y" }}
+                            {% else %}
+                                <span class="text-muted">Non commencé</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="fw-bold text-muted mb-1">Fin réelle</div>
+                        <div>
+                            {% if site.date_fin_effective %}
+                                <i class="fas fa-flag-checkered me-2 text-success"></i>{{ site.date_fin_effective|date:"d/m/Y" }}
+                            {% else %}
+                                <span class="text-muted">En cours</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Délais et dépassements -->
+                {% if site.delai_globale %}
+                <div class="mb-3">
+                    <div class="fw-bold text-muted mb-1">Délai Global</div>
+                    <div><i class="fas fa-clock me-2"></i>{{ site.delai_globale }} jours</div>
+                </div>
+                {% endif %}
+                {% if site.depassement > 0 %}
+                <div class="mb-3">
+                    <div class="fw-bold text-muted mb-1">Dépassement</div>
+                    <div class="text-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>{{ site.depassement }} jours
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- PV et réception -->
+                {% if site.pv_prevue %}
+                <div class="mb-3">
+                    <div class="fw-bold text-muted mb-1">PV Prévue</div>
+                    <div><i class="fas fa-file-signature me-2"></i>{{ site.pv_prevue|date:"d/m/Y" }}</div>
+                </div>
+                {% endif %}
+                {% if site.reception_provisoire %}
+                <div class="mb-3">
+                    <div class="fw-bold text-muted mb-1">Réception Provisoire</div>
+                    <div><i class="fas fa-clipboard-check me-2 text-success"></i>{{ site.reception_provisoire|date:"d/m/Y" }}</div>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Diagramme de Gantt - Planning des Phases -->
+            <div class="gantt-container">
+                <div class="gantt-header">
+                    <div class="gantt-title">
+                        <i class="fas fa-chart-gantt"></i>
+                        Planning des Phases - Diagramme de Gantt
+                    </div>
+                    <div class="gantt-controls">
+                        <button class="gantt-btn active" onclick="changeGanttView('Month')">Mois</button>
+                        <button class="gantt-btn" onclick="changeGanttView('Week')">Semaine</button>
+                        <button class="gantt-btn" onclick="changeGanttView('Day')">Jour</button>
+                    </div>
+                </div>
+                <div id="gantt-chart"></div>
+            </div>
+
+            <!-- Géolocalisation -->
+            {% if site.has_coordinates %}
+            <div class="detail-card">
+                <h4 class="h5 mb-3">
+                    <i class="fas fa-map-marker-alt me-2 text-success"></i>
+                    Localisation
+                </h4>
+                <div class="coordinates-map">
+                    <div class="text-center">
+                        <i class="fas fa-map fa-3x mb-2"></i>
+                        <div>
+                            <strong>Coordonnées GPS</strong><br>
+                            Lat: {{ site.latitude|floatformat:6 }}<br>
+                            Lng: {{ site.longitude|floatformat:6 }}
+                        </div>
+                        <a href="https://www.google.com/maps?q={{ site.latitude }},{{ site.longitude }}" 
+                           target="_blank" class="btn btn-sm btn-outline-primary mt-2">
+                            <i class="fas fa-external-link-alt me-1"></i>
+                            Voir sur Google Maps
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Actions -->
+            <div class="detail-card">
+                <h4 class="h5 mb-3">
+                    <i class="fas fa-cogs me-2 text-secondary"></i>
+                    Actions
+                </h4>
+                <div class="action-buttons">
+                    <a href="{% url 'sites:edit' site.pk %}" class="btn-action btn-primary-custom">
+                        <i class="fas fa-edit"></i>
+                        Modifier
+                    </a>
+                    <a href="{% url 'sites:list' %}" class="btn-action btn-secondary-custom">
+                        <i class="fas fa-arrow-left"></i>
+                        Retour à la liste
+                    </a>
+                    <button class="btn-action btn-secondary-custom" onclick="window.print()">
+                        <i class="fas fa-print"></i>
+                        Imprimer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Commentaires et Informations Supplémentaires -->
+    <div class="row mt-4">
+        <div class="col-md-8">
+            <div class="detail-card">
+                <h4 class="h5 mb-3">
+                    <i class="fas fa-comments me-2 text-info"></i>
+                    Commentaires
+                </h4>
+                <div class="p-3 bg-light rounded">
+                    {% if site.commentaires %}
+                        {{ site.commentaires|linebreaks }}
+                    {% else %}
+                        <em class="text-muted">Aucun commentaire pour ce site.</em>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="detail-card">
+                <h4 class="h5 mb-3">
+                    <i class="fas fa-info-circle me-2 text-secondary"></i>
+                    Informations Système
+                </h4>
+                <div class="small">
+                    <div class="mb-2">
+                        <strong>Créé le :</strong><br>
+                        {{ site.created_at|date:"d/m/Y à H:i" }}
+                        {% if site.created_by %}
+                            <br><small class="text-muted">par {{ site.created_by.get_full_name|default:site.created_by.username }}</small>
+                        {% endif %}
+                    </div>
+                    <div class="mb-2">
+                        <strong>Dernière modification :</strong><br>
+                        {{ site.updated_at|date:"d/m/Y à H:i" }}
+                        {% if site.updated_by %}
+                            <br><small class="text-muted">par {{ site.updated_by.get_full_name|default:site.updated_by.username }}</small>
+                        {% endif %}
+                    </div>
+                    <div class="mb-2">
+                        <strong>Statut :</strong>
+                        {% if site.is_active %}
+                            <span class="badge bg-success">Actif</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Inactif</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/frappe-gantt@0.6.1/dist/frappe-gantt.min.js"></script>
+<script>
+// Animation du cercle de progression
+document.addEventListener('DOMContentLoaded', function() {
+    const progressCircle = document.querySelector('.progress-circle');
+    const progress = {{ site.avancement }};
+    const progressDeg = (progress / 100) * 360;
+
+    setTimeout(() => {
+        progressCircle.style.setProperty('--progress', progressDeg + 'deg');
+    }, 500);
+
+    // Initialisation du diagramme de Gantt
+    initGanttChart();
+});
+
+let ganttChart;
+
+function initGanttChart() {
+    // Données des tâches pour le diagramme de Gantt
+    const tasks = [
+        {
+            id: 'date_dos',
+            name: 'Date d\'OS',
+            start: '{{ site.date_dos|date:"Y-m-d"|default:"2024-01-01" }}',
+            end: '{{ site.date_dos|date:"Y-m-d"|default:"2024-01-01" }}',
+            progress: {% if site.date_dos %}100{% else %}0{% endif %},
+            custom_class: 'milestone'
+        },
+        {
+            id: 'forage',
+            name: 'Dernier Forage',
+            start: '{{ site.date_dernier_forage|date:"Y-m-d"|default:"2024-01-15" }}',
+            end: '{{ site.date_dernier_forage|date:"Y-m-d"|default:"2024-01-15" }}',
+            progress: {% if site.date_dernier_forage %}100{% else %}0{% endif %},
+            custom_class: 'milestone'
+        },
+        {
+            id: 'essais_pompage',
+            name: 'Essais de Pompage',
+            start: '{{ site.essais_de_pompage|yesno:"2024-02-01,2024-02-01" }}',
+            end: '{{ site.essais_de_pompage|yesno:"2024-02-07,2024-02-07" }}',
+            progress: {% if site.essais_de_pompage %}100{% else %}0{% endif %},
+            custom_class: 'task'
+        },
+        {
+            id: 'analyse_qualite',
+            name: 'Analyse Qualité d\'Eau',
+            start: '{{ site.analyse_de_la_qualite_deau|yesno:"2024-02-08,2024-02-08" }}',
+            end: '{{ site.analyse_de_la_qualite_deau|yesno:"2024-02-15,2024-02-15" }}',
+            progress: {% if site.analyse_de_la_qualite_deau %}100{% else %}0{% endif %},
+            custom_class: 'task'
+        },
+        {
+            id: 'validation_cls',
+            name: 'Validation CLS',
+            start: '{{ site.validation_definitive_du_site_par_la_cls|yesno:"2024-02-16,2024-02-16" }}',
+            end: '{{ site.validation_definitive_du_site_par_la_cls|yesno:"2024-02-20,2024-02-20" }}',
+            progress: {% if site.validation_definitive_du_site_par_la_cls %}100{% else %}0{% endif %},
+            custom_class: 'milestone'
+        },
+        {
+            id: 'gc',
+            name: 'Génie Civil',
+            start: '{{ site.gc_debut|date:"Y-m-d"|default:"2024-03-01" }}',
+            end: '{{ site.gc_fin|date:"Y-m-d"|default:"2024-05-31" }}',
+            progress: {% if site.gc_debut and site.gc_fin %}100{% elif site.gc_debut %}50{% else %}0{% endif %},
+            custom_class: 'phase'
+        },
+        {
+            id: 'raccordement_eb',
+            name: 'Raccordement EB',
+            start: '{{ site.raccordement_eb_debut|date:"Y-m-d"|default:"2024-04-01" }}',
+            end: '{{ site.raccordement_eb_fin|date:"Y-m-d"|default:"2024-04-30" }}',
+            progress: {% if site.raccordement_eb_debut and site.raccordement_eb_fin %}100{% elif site.raccordement_eb_debut %}50{% else %}0{% endif %},
+            custom_class: 'phase'
+        },
+        {
+            id: 'hydraulique_interne',
+            name: 'Hydraulique Interne',
+            start: '{{ site.hydraulique_interne_debut|date:"Y-m-d"|default:"2024-05-01" }}',
+            end: '{{ site.hydraulique_interne_fin|date:"Y-m-d"|default:"2024-05-31" }}',
+            progress: {% if site.hydraulique_interne_debut and site.hydraulique_interne_fin %}100{% elif site.hydraulique_interne_debut %}50{% else %}0{% endif %},
+            custom_class: 'phase'
+        },
+        {
+            id: 'raccordement_et',
+            name: 'Raccordement ET',
+            start: '{{ site.raccordement_et_debut|date:"Y-m-d"|default:"2024-06-01" }}',
+            end: '{{ site.raccordement_et_fin|date:"Y-m-d"|default:"2024-06-15" }}',
+            progress: {% if site.raccordement_et_debut and site.raccordement_et_fin %}100{% elif site.raccordement_et_debut %}50{% else %}0{% endif %},
+            custom_class: 'phase'
+        },
+        {
+            id: 'rejet',
+            name: 'Rejet',
+            start: '{{ site.rejet_debut|date:"Y-m-d"|default:"2024-06-16" }}',
+            end: '{{ site.rejet_fin|date:"Y-m-d"|default:"2024-06-30" }}',
+            progress: {% if site.rejet_debut and site.rejet_fin %}100{% elif site.rejet_debut %}50{% else %}0{% endif %},
+            custom_class: 'phase'
+        },
+        {
+            id: 'devis_elec',
+            name: 'Réception Devis Électrique',
+            start: '{{ site.reception_devis_raccord_elec|date:"Y-m-d"|default:"2024-07-01" }}',
+            end: '{{ site.reception_devis_raccord_elec|date:"Y-m-d"|default:"2024-07-01" }}',
+            progress: {% if site.reception_devis_raccord_elec %}100{% else %}0{% endif %},
+            custom_class: 'milestone'
+        },
+        {
+            id: 'raccord_elec',
+            name: 'Raccordement Électrique',
+            start: '{{ site.raccord_elec_debut|date:"Y-m-d"|default:"2024-07-02" }}',
+            end: '{{ site.raccord_elec_fin|date:"Y-m-d"|default:"2024-07-15" }}',
+            progress: {% if site.raccord_elec_debut and site.raccord_elec_fin %}100{% elif site.raccord_elec_debut %}50{% else %}0{% endif %},
+            custom_class: 'phase'
+        },
+        {
+            id: 'pose_compteur',
+            name: 'Pose Compteur',
+            start: '{{ site.raccord_elec_pose_compteur|date:"Y-m-d"|default:"2024-07-16" }}',
+            end: '{{ site.raccord_elec_pose_compteur|date:"Y-m-d"|default:"2024-07-16" }}',
+            progress: {% if site.raccord_elec_pose_compteur %}100{% else %}0{% endif %},
+            custom_class: 'milestone'
+        },
+        {
+            id: 'mise_en_service',
+            name: 'Mise En Service',
+            start: '{{ site.mise_en_service_debut|date:"Y-m-d"|default:"2024-07-17" }}',
+            end: '{{ site.mise_en_service_fin|date:"Y-m-d"|default:"2024-07-31" }}',
+            progress: {% if site.mise_en_service_debut and site.mise_en_service_fin %}100{% elif site.mise_en_service_debut %}50{% else %}0{% endif %},
+            custom_class: 'phase'
+        },
+        {
+            id: 'mise_en_eau',
+            name: 'Mise En Eau',
+            start: '{{ site.mise_en_eau|date:"Y-m-d"|default:"2024-08-01" }}',
+            end: '{{ site.mise_en_eau|date:"Y-m-d"|default:"2024-08-01" }}',
+            progress: {% if site.mise_en_eau %}100{% else %}0{% endif %},
+            custom_class: 'milestone'
+        },
+        {
+            id: 'reception_provisoire',
+            name: 'Réception Provisoire',
+            start: '{{ site.reception_provisoire|date:"Y-m-d"|default:"2024-08-15" }}',
+            end: '{{ site.reception_provisoire|date:"Y-m-d"|default:"2024-08-15" }}',
+            progress: {% if site.reception_provisoire %}100{% else %}0{% endif %},
+            custom_class: 'milestone'
+        },
+        {
+            id: 'pv_prevue',
+            name: 'PV Prévue',
+            start: '{{ site.pv_prevue|date:"Y-m-d"|default:"2024-08-30" }}',
+            end: '{{ site.pv_prevue|date:"Y-m-d"|default:"2024-08-30" }}',
+            progress: {% if site.pv_prevue %}100{% else %}0{% endif %},
+            custom_class: 'milestone'
+        },
+        {
+            id: 'fin_contractuelle',
+            name: 'Date Fin Contractuelle',
+            start: '{{ site.date_de_fin_contractuelle|date:"Y-m-d"|default:"2024-09-15" }}',
+            end: '{{ site.date_de_fin_contractuelle|date:"Y-m-d"|default:"2024-09-15" }}',
+            progress: {% if site.date_de_fin_contractuelle %}100{% else %}0{% endif %},
+            custom_class: 'milestone'
+        },
+        {
+            id: 'fin_prevue',
+            name: 'Date Fin Prévue',
+            start: '{{ site.date_de_fin_prevue|date:"Y-m-d"|default:"2024-09-30" }}',
+            end: '{{ site.date_de_fin_prevue|date:"Y-m-d"|default:"2024-09-30" }}',
+            progress: {% if site.date_de_fin_prevue %}100{% else %}0{% endif %},
+            custom_class: 'milestone'
+        }
+    ];
+
+    // Créer le diagramme de Gantt
+    ganttChart = new Gantt("#gantt-chart", tasks, {
+        header_height: 50,
+        column_width: 30,
+        step: 24,
+        view_modes: ['Quarter Day', 'Half Day', 'Day', 'Week', 'Month'],
+        bar_height: 20,
+        bar_corner_radius: 3,
+        arrow_curve: 5,
+        padding: 18,
+        view_mode: 'Month',
+        date_format: 'DD/MM/YYYY',
+        custom_popup_html: function(task) {
+            const start_date = task.start.toLocaleDateString('fr-FR');
+            const end_date = task.end.toLocaleDateString('fr-FR');
+            return `
+                <div class="details-container">
+                    <h5>${task.name}</h5>
+                    <p>Début: ${start_date}</p>
+                    <p>Fin: ${end_date}</p>
+                    <p>Progression: ${task.progress}%</p>
+                </div>
+            `;
+        }
+    });
+}
+
+function changeGanttView(viewMode) {
+    // Mettre à jour les boutons actifs
+    document.querySelectorAll('.gantt-btn').forEach(btn => btn.classList.remove('active'));
+    event.target.classList.add('active');
+
+    // Changer la vue du Gantt
+    ganttChart.change_view_mode(viewMode);
+}
+</script>
+{% endblock %}

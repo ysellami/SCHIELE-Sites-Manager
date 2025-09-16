@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Mon Profil - Station FollowUp{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <!-- En-tête du profil -->
+    <div class="card-instagram p-6 mb-6">
+        <div class="flex items-center space-x-6">
+            <img class="h-24 w-24 avatar-round" src="https://via.placeholder.com/96x96/3b82f6/ffffff?text={{ user.get_short_name|slice:':2' }}" alt="{{ user.get_full_name }}">
+            <div class="flex-1">
+                <h1 class="text-2xl font-bold text-gray-900">{{ user.get_full_name }}</h1>
+                <p class="text-gray-600">{{ user.get_role_display }}</p>
+                {% if user.department %}
+                    <p class="text-sm text-gray-500">{{ user.department }}{% if user.region %} - {{ user.region }}{% endif %}</p>
+                {% endif %}
+                <div class="mt-2 flex items-center space-x-4 text-sm text-gray-500">
+                    <span><i class="fas fa-envelope mr-1"></i>{{ user.email }}</span>
+                    {% if user.phone %}
+                        <span><i class="fas fa-phone mr-1"></i>{{ user.phone }}</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="text-right">
+                <p class="text-sm text-gray-500">Membre depuis</p>
+                <p class="font-medium">{{ user.date_joined|date:"d/m/Y" }}</p>
+                {% if user.last_login %}
+                    <p class="text-xs text-gray-400 mt-1">Dernière connexion : {{ user.last_login|date:"d/m/Y H:i" }}</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Formulaire de modification du profil -->
+        <div class="lg:col-span-2">
+            <div class="card-instagram p-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                    <i class="fas fa-user-edit mr-2 text-blue-600"></i>
+                    Modifier mon profil
+                </h2>
+                
+                <form method="post">
+                    {% csrf_token %}
+                    {% crispy form %}
+                </form>
+            </div>
+        </div>
+        
+        <!-- Informations et actions -->
+        <div class="space-y-6">
+            <!-- Statistiques utilisateur -->
+            <div class="card-instagram p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                    <i class="fas fa-chart-bar mr-2 text-green-600"></i>
+                    Mes statistiques
+                </h3>
+                <div class="space-y-3">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Sites assignés</span>
+                        <span class="font-medium">-</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Tâches en cours</span>
+                        <span class="font-medium">-</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Tâches terminées</span>
+                        <span class="font-medium">-</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Actions rapides -->
+            <div class="card-instagram p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                    <i class="fas fa-cogs mr-2 text-purple-600"></i>
+                    Actions
+                </h3>
+                <div class="space-y-3">
+                    <a href="{% url 'users:change_password' %}" class="block w-full text-center bg-blue-50 hover:bg-blue-100 text-blue-700 py-2 px-4 rounded-lg transition-colors">
+                        <i class="fas fa-key mr-2"></i>
+                        Changer le mot de passe
+                    </a>
+                    
+                    {% if user.can_configure_system %}
+                        <a href="{% url 'users:user_create' %}" class="block w-full text-center bg-green-50 hover:bg-green-100 text-green-700 py-2 px-4 rounded-lg transition-colors">
+                            <i class="fas fa-user-plus mr-2"></i>
+                            Créer un utilisateur
+                        </a>
+                    {% endif %}
+                    
+                    <a href="{% url 'users:logout' %}" class="block w-full text-center bg-red-50 hover:bg-red-100 text-red-700 py-2 px-4 rounded-lg transition-colors">
+                        <i class="fas fa-sign-out-alt mr-2"></i>
+                        Se déconnecter
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Sécurité -->
+            <div class="card-instagram p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                    <i class="fas fa-shield-alt mr-2 text-red-600"></i>
+                    Sécurité
+                </h3>
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-gray-600">Authentification 2FA</span>
+                        <span class="px-2 py-1 text-xs rounded-full {% if user.is_2fa_enabled %}bg-green-100 text-green-800{% else %}bg-gray-100 text-gray-800{% endif %}">
+                            {% if user.is_2fa_enabled %}Activée{% else %}Désactivée{% endif %}
+                        </span>
+                    </div>
+                    {% if user.last_login_ip %}
+                        <div class="text-xs text-gray-500">
+                            Dernière IP : {{ user.last_login_ip }}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

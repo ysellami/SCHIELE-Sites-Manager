@@ -1,0 +1,321 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} - Station FollowUp{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-container {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 2rem 0;
+    }
+    
+    .form-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(20px);
+        border-radius: 24px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    
+    .form-header {
+        background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+        color: white;
+        border-radius: 24px 24px 0 0;
+        padding: 2rem;
+        text-align: center;
+    }
+    
+    .form-body {
+        padding: 2rem;
+    }
+    
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+    
+    .form-label {
+        display: block;
+        font-weight: 600;
+        color: #374151;
+        margin-bottom: 0.5rem;
+        font-size: 0.875rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    
+    .form-input {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        border: 2px solid #e5e7eb;
+        border-radius: 12px;
+        font-size: 1rem;
+        transition: all 0.2s ease;
+        background: #f9fafb;
+    }
+    
+    .form-input:focus {
+        outline: none;
+        border-color: #3b82f6;
+        background: white;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+    
+    .form-textarea {
+        resize: vertical;
+        min-height: 100px;
+    }
+    
+    .btn-primary {
+        background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+        color: white;
+        padding: 0.75rem 2rem;
+        border-radius: 12px;
+        font-weight: 600;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-decoration: none;
+        display: inline-block;
+    }
+    
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(59, 130, 246, 0.3);
+    }
+    
+    .btn-secondary {
+        background: #6b7280;
+        color: white;
+        padding: 0.75rem 2rem;
+        border-radius: 12px;
+        font-weight: 600;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-decoration: none;
+        display: inline-block;
+        margin-right: 1rem;
+    }
+    
+    .btn-secondary:hover {
+        background: #4b5563;
+        transform: translateY(-1px);
+    }
+    
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+    }
+    
+    @media (max-width: 768px) {
+        .form-row {
+            grid-template-columns: 1fr;
+        }
+    }
+    
+    .error-list {
+        color: #dc2626;
+        font-size: 0.875rem;
+        margin-top: 0.25rem;
+        list-style: none;
+        padding: 0;
+    }
+    
+    .error-list li {
+        margin-bottom: 0.25rem;
+    }
+    
+    .field-error .form-input {
+        border-color: #dc2626;
+        background: #fef2f2;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <div class="container mx-auto px-4">
+        <div class="max-w-4xl mx-auto">
+            <div class="form-card">
+                <div class="form-header">
+                    <h1 class="text-3xl font-bold">{{ title }}</h1>
+                    <p class="text-blue-100 mt-2">Gérez vos tâches efficacement</p>
+                </div>
+                
+                <div class="form-body">
+                    <form method="post" class="space-y-6">
+                        {% csrf_token %}
+                        
+                        <!-- Titre -->
+                        <div class="form-group">
+                            <label for="{{ form.titre.id_for_label }}" class="form-label">
+                                <i class="fas fa-heading mr-2"></i>Titre de la tâche
+                            </label>
+                            {{ form.titre }}
+                            {% if form.titre.errors %}
+                                <ul class="error-list">
+                                    {% for error in form.titre.errors %}
+                                        <li>{{ error }}</li>
+                                    {% endfor %}
+                                </ul>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Description -->
+                        <div class="form-group">
+                            <label for="{{ form.description.id_for_label }}" class="form-label">
+                                <i class="fas fa-align-left mr-2"></i>Description
+                            </label>
+                            {{ form.description }}
+                            {% if form.description.errors %}
+                                <ul class="error-list">
+                                    {% for error in form.description.errors %}
+                                        <li>{{ error }}</li>
+                                    {% endfor %}
+                                </ul>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Site et Catégorie -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="{{ form.site.id_for_label }}" class="form-label">
+                                    <i class="fas fa-map-marker-alt mr-2"></i>Site
+                                </label>
+                                {{ form.site }}
+                                {% if form.site.errors %}
+                                    <ul class="error-list">
+                                        {% for error in form.site.errors %}
+                                            <li>{{ error }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="{{ form.categorie.id_for_label }}" class="form-label">
+                                    <i class="fas fa-tags mr-2"></i>Catégorie
+                                </label>
+                                {{ form.categorie }}
+                                {% if form.categorie.errors %}
+                                    <ul class="error-list">
+                                        {% for error in form.categorie.errors %}
+                                            <li>{{ error }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <!-- Assigné et Priorité -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="{{ form.assignee.id_for_label }}" class="form-label">
+                                    <i class="fas fa-user mr-2"></i>Assigné à
+                                </label>
+                                {{ form.assignee }}
+                                {% if form.assignee.errors %}
+                                    <ul class="error-list">
+                                        {% for error in form.assignee.errors %}
+                                            <li>{{ error }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="{{ form.priorite.id_for_label }}" class="form-label">
+                                    <i class="fas fa-exclamation-triangle mr-2"></i>Priorité
+                                </label>
+                                {{ form.priorite }}
+                                {% if form.priorite.errors %}
+                                    <ul class="error-list">
+                                        {% for error in form.priorite.errors %}
+                                            <li>{{ error }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <!-- Dates -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="{{ form.date_debut.id_for_label }}" class="form-label">
+                                    <i class="fas fa-play mr-2"></i>Date de début
+                                </label>
+                                {{ form.date_debut }}
+                                {% if form.date_debut.errors %}
+                                    <ul class="error-list">
+                                        {% for error in form.date_debut.errors %}
+                                            <li>{{ error }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="{{ form.date_echeance.id_for_label }}" class="form-label">
+                                    <i class="fas fa-calendar-alt mr-2"></i>Date d'échéance
+                                </label>
+                                {{ form.date_echeance }}
+                                {% if form.date_echeance.errors %}
+                                    <ul class="error-list">
+                                        {% for error in form.date_echeance.errors %}
+                                            <li>{{ error }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <!-- Avancement et Temps estimé -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="{{ form.avancement.id_for_label }}" class="form-label">
+                                    <i class="fas fa-percentage mr-2"></i>Avancement (%)
+                                </label>
+                                {{ form.avancement }}
+                                {% if form.avancement.errors %}
+                                    <ul class="error-list">
+                                        {% for error in form.avancement.errors %}
+                                            <li>{{ error }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="{{ form.temps_estime.id_for_label }}" class="form-label">
+                                    <i class="fas fa-clock mr-2"></i>Temps estimé
+                                </label>
+                                {{ form.temps_estime }}
+                                {% if form.temps_estime.errors %}
+                                    <ul class="error-list">
+                                        {% for error in form.temps_estime.errors %}
+                                            <li>{{ error }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <!-- Boutons -->
+                        <div class="flex justify-end space-x-4 pt-6 border-t border-gray-200">
+                            <a href="{% url 'tasks:kanban' %}" class="btn-secondary">
+                                <i class="fas fa-times mr-2"></i>Annuler
+                            </a>
+                            <button type="submit" class="btn-primary">
+                                <i class="fas fa-save mr-2"></i>
+                                {% if task %}Modifier{% else %}Créer{% endif %} la tâche
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

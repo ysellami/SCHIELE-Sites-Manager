@@ -1,0 +1,263 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ title }} - Station FollowUp ONEE{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-container {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    }
+    
+    .form-field {
+        margin-bottom: 1.5rem;
+    }
+    
+    .form-field label {
+        display: block;
+        font-weight: 600;
+        color: #374151;
+        margin-bottom: 0.5rem;
+    }
+    
+    .form-field input,
+    .form-field select,
+    .form-field textarea {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        border: 2px solid #e5e7eb;
+        border-radius: 12px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        background: rgba(255, 255, 255, 0.8);
+    }
+    
+    .form-field input:focus,
+    .form-field select:focus,
+    .form-field textarea:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        background: rgba(255, 255, 255, 1);
+    }
+    
+    .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 0.75rem 2rem;
+        border: none;
+        border-radius: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-block;
+    }
+    
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+    }
+    
+    .btn-secondary {
+        background: #6b7280;
+        color: white;
+        padding: 0.75rem 2rem;
+        border: none;
+        border-radius: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-block;
+        margin-right: 1rem;
+    }
+    
+    .btn-secondary:hover {
+        background: #4b5563;
+        transform: translateY(-1px);
+    }
+    
+    .form-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+    }
+    
+    .form-section {
+        background: rgba(248, 250, 252, 0.8);
+        padding: 1.5rem;
+        border-radius: 12px;
+        border: 1px solid rgba(226, 232, 240, 0.8);
+    }
+    
+    .form-section h3 {
+        color: #1e293b;
+        font-size: 1.125rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid #e2e8f0;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    <!-- Header -->
+    <div class="mb-8">
+        <div class="flex items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900 mb-2">{{ title }}</h1>
+                <p class="text-gray-600">
+                    {% if action == 'create' %}
+                        Créer un nouveau site de traitement d'eau
+                    {% else %}
+                        Modifier les informations du site {{ site.code_site }}
+                    {% endif %}
+                </p>
+            </div>
+            <div class="flex space-x-3">
+                <a href="{% url 'sites:list' %}" class="btn-secondary">
+                    <i class="fas fa-arrow-left mr-2"></i>Retour à la liste
+                </a>
+                {% if action == 'edit' %}
+                <a href="{% url 'sites:detail' site.pk %}" class="btn-secondary">
+                    <i class="fas fa-eye mr-2"></i>Voir le site
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulaire -->
+    <div class="form-container p-8">
+        <form method="post" class="space-y-6">
+            {% csrf_token %}
+            
+            <!-- Informations générales -->
+            <div class="form-section">
+                <h3><i class="fas fa-info-circle mr-2 text-blue-500"></i>Informations générales</h3>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="{{ form.code_site.id_for_label }}">Code du site *</label>
+                        {{ form.code_site }}
+                        {% if form.code_site.errors %}
+                            <div class="text-red-500 text-sm mt-1">{{ form.code_site.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="form-field">
+                        <label for="{{ form.libelle.id_for_label }}">Libellé *</label>
+                        {{ form.libelle }}
+                        {% if form.libelle.errors %}
+                            <div class="text-red-500 text-sm mt-1">{{ form.libelle.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Localisation -->
+            <div class="form-section">
+                <h3><i class="fas fa-map-marker-alt mr-2 text-green-500"></i>Localisation</h3>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="{{ form.region.id_for_label }}">Région</label>
+                        {{ form.region }}
+                    </div>
+                    
+                    <div class="form-field">
+                        <label for="{{ form.province.id_for_label }}">Province</label>
+                        {{ form.province }}
+                    </div>
+                    
+                    <div class="form-field">
+                        <label for="{{ form.commune.id_for_label }}">Commune</label>
+                        {{ form.commune }}
+                    </div>
+                </div>
+                
+                <div class="form-grid mt-4">
+                    <div class="form-field">
+                        <label for="{{ form.latitude.id_for_label }}">Latitude</label>
+                        {{ form.latitude }}
+                    </div>
+                    
+                    <div class="form-field">
+                        <label for="{{ form.longitude.id_for_label }}">Longitude</label>
+                        {{ form.longitude }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Caractéristiques techniques -->
+            <div class="form-section">
+                <h3><i class="fas fa-cogs mr-2 text-purple-500"></i>Caractéristiques techniques</h3>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="{{ form.type_traitement.id_for_label }}">Type de traitement *</label>
+                        {{ form.type_traitement }}
+                    </div>
+                    
+                    <div class="form-field">
+                        <label for="{{ form.capacite_lps.id_for_label }}">Capacité (L/s)</label>
+                        {{ form.capacite_lps }}
+                    </div>
+                    
+                    <div class="form-field">
+                        <label for="{{ form.statut.id_for_label }}">Statut</label>
+                        {{ form.statut }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dates contractuelles -->
+            <div class="form-section">
+                <h3><i class="fas fa-calendar mr-2 text-orange-500"></i>Planning contractuel</h3>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="{{ form.date_debut_contractuelle.id_for_label }}">Date début contractuelle</label>
+                        {{ form.date_debut_contractuelle }}
+                    </div>
+                    
+                    <div class="form-field">
+                        <label for="{{ form.date_fin_contractuelle.id_for_label }}">Date fin contractuelle</label>
+                        {{ form.date_fin_contractuelle }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Responsables -->
+            <div class="form-section">
+                <h3><i class="fas fa-users mr-2 text-indigo-500"></i>Responsables</h3>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="{{ form.responsable_site.id_for_label }}">Responsable du site</label>
+                        {{ form.responsable_site }}
+                    </div>
+                    
+                    <div class="form-field">
+                        <label for="{{ form.chef_projet.id_for_label }}">Chef de projet</label>
+                        {{ form.chef_projet }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Boutons d'action -->
+            <div class="flex justify-end space-x-4 pt-6 border-t border-gray-200">
+                <a href="{% url 'sites:list' %}" class="btn-secondary">
+                    <i class="fas fa-times mr-2"></i>Annuler
+                </a>
+                <button type="submit" class="btn-primary">
+                    <i class="fas fa-save mr-2"></i>
+                    {% if action == 'create' %}Créer le site{% else %}Enregistrer les modifications{% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

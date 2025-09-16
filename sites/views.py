@@ -1,0 +1,507 @@
+from django.shortcuts import render, get_object_or_404, redirect
+from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+from django.db.models import Q, Count
+from django.db import models
+from django.core.paginator import Paginator
+from django.http import JsonResponse, HttpResponse
+from django.views.decorators.http import require_http_methods
+from django.utils import timezone
+import csv
+import json
+
+from .models import Site
+from .forms import SiteForm
+
+
+@login_required
+def site_list(request):
+    """
+    Liste des sites avec filtres et pagination
+    """
+    sites = Site.objects.select_related('responsable_site', 'updated_by')
+
+    # Filtres
+    search = request.GET.get('search', '')
+    if search:
+        sites = sites.filter(
+            Q(code_station__icontains=search) |
+            Q(libelle__icontains=search) |
+            Q(province__icontains=search) |
+            Q(region__icontains=search)
+        )
+
+    statut = request.GET.get('statut', '')
+    if statut:
+        sites = sites.filter(statut=statut)
+
+    type_traitement = request.GET.get('type', '')
+    if type_traitement:
+        sites = sites.filter(type_de_traitement=type_traitement)
+
+    region = request.GET.get('region', '')
+    if region:
+        sites = sites.filter(region=region)
+
+    # Tri
+    sort_by = request.GET.get('sort', '-updated_at')
+    sites = sites.order_by(sort_by)
+
+    # Pagination avec plus d'éléments par page
+    paginator = Paginator(sites, 50)  # 50 sites par page pour une meilleure vue d'ensemble
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+
+    # Statistiques KPI améliorées
+    total_sites = Site.objects.count()
+    stats = {
+        'total': total_sites,
+        'dessalement': Site.objects.filter(type_de_traitement='dessalement').count(),
+        'demineralisation': Site.objects.filter(type_de_traitement='demineralisation').count(),
+        'en_cours': Site.objects.filter(statut__in=['en_preparation', 'en_execution', 'mise_en_service']).count(),
+        'termines': Site.objects.filter(statut__in=['livre', 'receptionne', 'mise_en_eau']).count(),
+        'en_retard': Site.objects.filter(
+            date_de_fin_contractuelle__lt=timezone.now().date(),
+            statut__in=['en_preparation', 'en_execution', 'mise_en_service']
+        ).count(),
+        'mise_en_service': Site.objects.filter(
+            mise_en_eau__isnull=False,
+            mise_en_eau__lte=timezone.now().date()
+        ).count(),
+    }
+
+    # Choix pour les filtres
+    statuts = Site.Statut.choices
+    types = Site.TypeTraitement.choices
+    regions = Site.objects.values_list('region', flat=True).distinct().order_by('region')
+
+    context = {
+        'page_obj': page_obj,
+        'stats': stats,
+        'statuts': statuts,
+        'types': types,
+        'regions': regions,
+        'current_filters': {
+            'search': search,
+            'statut': statut,
+            'type': type_traitement,
+            'region': region,
+            'sort': sort_by,
+        }
+    }
+
+    return render(request, 'sites/site_list_modern.html', context)
+
+
+@login_required
+def site_detail(request, pk):
+    """
+    Détail d'un site
+    """
+    site = get_object_or_404(Site, pk=pk)
+
+    # Tâches liées au site
+    taches = site.tasks.select_related('assignee', 'categorie').order_by('-date_creation')[:10]
+
+    # Documents liés
+    documents = site.documents.order_by('-date_modification')[:5]
+
+    context = {
+        'site': site,
+        'taches': taches,
+        'documents': documents,
+    }
+
+    return render(request, 'sites/site_detail.html', context)
+
+
+@login_required
+def site_detail_complete(request, pk):
+    """
+    Vue détaillée complète d'un site avec tous les champs
+    """
+    site = get_object_or_404(Site, pk=pk)
+
+    # Tâches liées au site
+    taches = site.tasks.select_related('assignee', 'categorie').order_by('-date_creation')[:10] if hasattr(site, 'tasks') else []
+
+    # Documents liés
+    documents = site.documents.order_by('-date_modification')[:5] if hasattr(site, 'documents') else []
+
+    context = {
+        'site': site,
+        'taches': taches,
+        'documents': documents,
+    }
+
+    return render(request, 'sites/site_detail_complete.html', context)
+
+
+@login_required
+def site_map(request):
+    """
+    Vue cartographique des sites
+    """
+    sites = Site.objects.filter(
+        latitude__isnull=False,
+        longitude__isnull=False,
+        is_active=True
+    ).select_related('responsable_site')
+
+    # Filtres pour la carte
+    statut = request.GET.get('statut', '')
+    if statut:
+        sites = sites.filter(statut=statut)
+
+    type_traitement = request.GET.get('type', '')
+    if type_traitement:
+        sites = sites.filter(type_de_traitement=type_traitement)
+
+    # Préparer les données pour la carte
+    sites_data = []
+    for site in sites:
+        sites_data.append({
+            'id': site.id,
+            'code': site.code_station,
+            'nom': site.libelle,
+            'type': site.type_de_traitement,
+            'statut': site.statut,
+            'lat': float(site.latitude) if site.latitude else 0,
+            'lng': float(site.longitude) if site.longitude else 0,
+            'avancement': site.avancement,
+            'budget': str(site.budget_previsionnel),
+            'responsable': site.responsable_site.get_full_name() if site.responsable_site else '',
+        })
+
+    # Statistiques complètes pour la vue carte
+    from django.utils import timezone
+    from datetime import date
+
+    total_sites = sites.count()
+    stats = {
+        'total': total_sites,
+        'operationnels': sites.filter(statut__in=['livre', 'receptionne', 'mise_en_eau']).count(),
+        'en_cours': sites.filter(statut__in=['en_preparation', 'en_execution', 'mise_en_service']).count(),
+        'problemes': sites.filter(
+            date_de_fin_contractuelle__lt=timezone.now().date(),
+            statut__in=['en_preparation', 'en_execution', 'mise_en_service']
+        ).count(),
+        'mise_en_service': sites.filter(
+            mise_en_eau__isnull=False,
+            mise_en_eau__lte=timezone.now().date()
+        ).count(),
+    }
+
+    # Statistiques par région
+    stats_regions = {}
+    for site in sites:
+        region = site.region
+        if region not in stats_regions:
+            stats_regions[region] = {'total': 0, 'operationnels': 0}
+        stats_regions[region]['total'] += 1
+        if site.statut in ['livre', 'receptionne']:
+            stats_regions[region]['operationnels'] += 1
+
+    context = {
+        'sites_data': sites_data,
+        'stats': stats,
+        'stats_regions': stats_regions,
+        'total_sites': len(sites_data),
+        'current_filters': {
+            'statut': statut,
+            'type': type_traitement,
+        }
+    }
+
+    return render(request, 'maps/map_view.html', context)
+
+
+@login_required
+def site_list_optimized(request):
+    """
+    Vue optimisée pour la liste des sites avec toutes les fonctionnalités
+    """
+    sites = Site.objects.select_related('responsable_site', 'chef_projet', 'updated_by')
+
+    # Filtres
+    search = request.GET.get('search', '')
+    if search:
+        sites = sites.filter(
+            Q(code_station__icontains=search) |
+            Q(libelle__icontains=search) |
+            Q(province__icontains=search) |
+            Q(region__icontains=search)
+        )
+
+    statut = request.GET.get('statut', '')
+    if statut:
+        sites = sites.filter(statut=statut)
+
+    type_traitement = request.GET.get('type', '')
+    if type_traitement:
+        sites = sites.filter(type_de_traitement=type_traitement)
+
+    region = request.GET.get('region', '')
+    if region:
+        sites = sites.filter(region=region)
+
+    # Tri
+    sort_by = request.GET.get('sort', '-updated_at')
+    sites = sites.order_by(sort_by)
+
+    # Pagination avec plus d'éléments par page
+    paginator = Paginator(sites, 100)  # 100 sites par page pour une vue d'ensemble
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+
+    # Statistiques KPI améliorées
+    total_sites = Site.objects.count()
+    stats = {
+        'total': total_sites,
+        'dessalement': Site.objects.filter(type_de_traitement='dessalement').count(),
+        'demineralisation': Site.objects.filter(type_de_traitement='demineralisation').count(),
+        'en_cours': Site.objects.filter(statut__in=['en_preparation', 'en_execution', 'mise_en_service']).count(),
+        'termines': Site.objects.filter(statut__in=['livre', 'receptionne', 'mise_en_eau']).count(),
+        'en_retard': Site.objects.filter(
+            date_de_fin_contractuelle__lt=timezone.now().date(),
+            statut__in=['en_preparation', 'en_execution', 'mise_en_service']
+        ).count(),
+        'mise_en_service': Site.objects.filter(
+            mise_en_eau__isnull=False,
+            mise_en_eau__lte=timezone.now().date()
+        ).count(),
+    }
+
+    # Choix pour les filtres
+    statuts = Site.Statut.choices
+    types = Site.TypeTraitement.choices
+    regions = Site.objects.values_list('region', flat=True).distinct().order_by('region')
+
+    context = {
+        'page_obj': page_obj,
+        'stats': stats,
+        'statuts': statuts,
+        'types': types,
+        'regions': regions,
+        'current_filters': {
+            'search': search,
+            'statut': statut,
+            'type': type_traitement,
+            'region': region,
+            'sort': sort_by,
+        }
+    }
+
+    return render(request, 'sites/site_list_optimized.html', context)
+
+
+@login_required
+def site_export(request):
+    """
+    Export des données des sites en CSV
+    """
+    # Récupérer les IDs sélectionnés ou tous les sites
+    selected_ids = request.GET.getlist('ids')
+
+    if selected_ids:
+        sites = Site.objects.filter(id__in=selected_ids)
+    else:
+        # Appliquer les mêmes filtres que la liste
+        sites = Site.objects.all()
+
+        search = request.GET.get('search', '')
+        if search:
+            sites = sites.filter(
+                Q(code_station__icontains=search) |
+                Q(libelle__icontains=search) |
+                Q(province__icontains=search) |
+                Q(region__icontains=search)
+            )
+
+        statut = request.GET.get('statut', '')
+        if statut:
+            sites = sites.filter(statut=statut)
+
+        type_traitement = request.GET.get('type', '')
+        if type_traitement:
+            sites = sites.filter(type_de_traitement=type_traitement)
+
+        region = request.GET.get('region', '')
+        if region:
+            sites = sites.filter(region=region)
+
+    # Créer la réponse CSV
+    response = HttpResponse(content_type='text/csv; charset=utf-8')
+    response['Content-Disposition'] = 'attachment; filename="stations_schiele_maroc.csv"'
+
+    # Ajouter BOM pour Excel
+    response.write('\ufeff')
+
+    writer = csv.writer(response)
+
+    # En-têtes
+    headers = [
+        'Code Station', 'Libellé', 'Région', 'Province', 'Type de Traitement',
+        'Capacité (L/s)', 'Statut', 'Avancement (%)', 'Criticité',
+        'Date OS', 'Date Dernier Forage', 'Essais Pompage', 'Analyse Qualité Eau',
+        'Validation CLS', 'GC Début', 'GC Fin', 'Budget Prévisionnel (MAD)',
+        'Montant Facturé (MAD)', 'Montant Payé (MAD)', 'Chef de Projet',
+        'Responsable Travaux', 'Date Fin Contractuelle', 'Commentaires'
+    ]
+    writer.writerow(headers)
+
+    # Données
+    for site in sites:
+        row = [
+            site.code_station, site.libelle, site.region, site.province,
+            site.get_type_de_traitement_display(), site.capacite_en_lps,
+            site.get_statut_display(), site.avancement, site.get_criticite_display(),
+            site.date_dos.strftime('%d/%m/%Y') if site.date_dos else '',
+            site.date_dernier_forage.strftime('%d/%m/%Y') if site.date_dernier_forage else '',
+            'Oui' if site.essais_de_pompage else 'Non',
+            'Oui' if site.analyse_de_la_qualite_deau else 'Non',
+            'Oui' if site.validation_definitive_du_site_par_la_cls else 'Non',
+            site.gc_debut.strftime('%d/%m/%Y') if site.gc_debut else '',
+            site.gc_fin.strftime('%d/%m/%Y') if site.gc_fin else '',
+            site.budget_previsionnel if site.budget_previsionnel else 0,
+            site.montant_facture, site.montant_paye,
+            site.chef_de_projet, site.responsable_travaux,
+            site.date_de_fin_contractuelle.strftime('%d/%m/%Y') if site.date_de_fin_contractuelle else '',
+            site.commentaires
+        ]
+        writer.writerow(row)
+
+    return response
+
+
+@login_required
+def site_create(request):
+    """
+    Créer un nouveau site
+    """
+    if request.method == 'POST':
+        form = SiteForm(request.POST)
+        if form.is_valid():
+            site = form.save(commit=False)
+            site.created_by = request.user
+            site.updated_by = request.user
+            site.save()
+            messages.success(request, f'Site {site.code_station} créé avec succès.')
+            return redirect('sites:detail', pk=site.pk)
+    else:
+        form = SiteForm()
+
+    return render(request, 'sites/site_form.html', {
+        'form': form,
+        'title': 'Créer un nouveau site',
+        'action': 'create'
+    })
+
+
+@login_required
+def site_edit(request, pk):
+    """
+    Modifier un site existant
+    """
+    site = get_object_or_404(Site, pk=pk)
+
+    if request.method == 'POST':
+        form = SiteForm(request.POST, instance=site)
+        if form.is_valid():
+            site = form.save(commit=False)
+            site.updated_by = request.user
+            site.save()
+            messages.success(request, f'Site {site.code_station} modifié avec succès.')
+            return redirect('sites:detail', pk=site.pk)
+    else:
+        form = SiteForm(instance=site)
+
+    return render(request, 'sites/site_form.html', {
+        'form': form,
+        'site': site,
+        'title': f'Modifier {site.code_station}',
+        'action': 'edit'
+    })
+
+
+@login_required
+def site_delete(request, pk):
+    """
+    Supprimer un site
+    """
+    site = get_object_or_404(Site, pk=pk)
+
+    if request.method == 'POST':
+        code_station = site.code_station
+        site.delete()
+        messages.success(request, f'Site {code_station} supprimé avec succès.')
+        return redirect('sites:list')
+
+    return render(request, 'sites/site_confirm_delete.html', {
+        'site': site
+    })
+
+
+@login_required
+def site_list_filtered(request):
+    """
+    Liste complète des sites avec filtres cliquables (sans pagination)
+    """
+    # Récupérer tous les sites
+    sites = Site.objects.select_related('responsable_site', 'chef_projet', 'updated_by').all()
+
+    # Statistiques KPI
+    total_sites = sites.count()
+    stats = {
+        'total': total_sites,
+        'dessalement': sites.filter(type_de_traitement='dessalement').count(),
+        'demineralisation': sites.filter(type_de_traitement='demineralisation').count(),
+        'en_cours': sites.filter(statut__in=['en_preparation', 'en_execution', 'mise_en_service']).count(),
+        'termines': sites.filter(statut__in=['livre', 'receptionne', 'mise_en_eau']).count(),
+        'en_retard': sites.filter(
+            date_de_fin_contractuelle__lt=timezone.now().date(),
+            statut__in=['en_preparation', 'en_execution', 'mise_en_service']
+        ).count(),
+        'mise_en_service': sites.filter(
+            mise_en_eau__isnull=False,
+            mise_en_eau__lte=timezone.now().date()
+        ).count(),
+    }
+
+    # Préparer les données pour les filtres avec compteurs
+    regions_data = []
+    regions_counts = sites.values('region').annotate(count=Count('id')).order_by('region')
+    for region_data in regions_counts:
+        regions_data.append({
+            'name': region_data['region'],
+            'count': region_data['count']
+        })
+
+    provinces_data = []
+    provinces_counts = sites.values('province').annotate(count=Count('id')).order_by('province')
+    for province_data in provinces_counts:
+        provinces_data.append({
+            'name': province_data['province'],
+            'count': province_data['count']
+        })
+
+    # Statuts avec compteurs
+    statuts_data = []
+    for statut_key, statut_label in Site.Statut.choices:
+        count = sites.filter(statut=statut_key).count()
+        if count > 0:  # Ne montrer que les statuts qui ont des sites
+            statuts_data.append({
+                'key': statut_key,
+                'label': statut_label,
+                'count': count
+            })
+
+    context = {
+        'sites': sites,
+        'stats': stats,
+        'regions': regions_data,
+        'provinces': provinces_data,
+        'statuts': statuts_data,
+    }
+
+    return render(request, 'sites/site_list_filtered.html', context)

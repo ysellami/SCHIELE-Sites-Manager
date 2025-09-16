@@ -1,0 +1,256 @@
+{% extends 'base.html' %}
+
+{% block title %}Budget {{ budget.site.code_site }} - Finance{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- En-tête -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Budget {{ budget.site.code_site }}</h1>
+            <p class="text-gray-600">{{ budget.site.libelle }}</p>
+        </div>
+        <div class="flex space-x-3">
+            <a href="{% url 'finance:budget_list' %}" class="btn-secondary">
+                <i class="fas fa-arrow-left mr-2"></i>
+                Retour
+            </a>
+            {% if not budget.is_validated and can_validate %}
+            <form method="post" action="{% url 'finance:budget_validate' budget.pk %}" class="inline">
+                {% csrf_token %}
+                <button type="submit" class="btn-primary">
+                    <i class="fas fa-check mr-2"></i>
+                    Valider Budget
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Informations Générales -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Statut et Validation -->
+        <div class="card-instagram p-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                <i class="fas fa-info-circle mr-2 text-blue-600"></i>
+                Informations
+            </h2>
+            <div class="space-y-3">
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Statut:</span>
+                    {% if budget.is_validated %}
+                        {% if budget.is_depassement %}
+                            <span class="badge badge-red">Dépassement</span>
+                        {% elif budget.is_alerte_budget %}
+                            <span class="badge badge-orange">En alerte</span>
+                        {% else %}
+                            <span class="badge badge-green">Validé</span>
+                        {% endif %}
+                    {% else %}
+                        <span class="badge badge-gray">Brouillon</span>
+                    {% endif %}
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Créé le:</span>
+                    <span class="text-gray-900">{{ budget.date_creation|date:"d/m/Y" }}</span>
+                </div>
+                {% if budget.is_validated %}
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Validé le:</span>
+                    <span class="text-gray-900">{{ budget.date_validation|date:"d/m/Y" }}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Validé par:</span>
+                    <span class="text-gray-900">{{ budget.validated_by.get_full_name|default:budget.validated_by.email }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Montants Prévisionnels -->
+        <div class="card-instagram p-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                <i class="fas fa-coins mr-2 text-green-600"></i>
+                Répartition Budgétaire
+            </h2>
+            <div class="space-y-3">
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Travaux:</span>
+                    <span class="text-gray-900 font-medium">{{ budget.montant_travaux|floatformat:0 }} MAD</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Équipements:</span>
+                    <span class="text-gray-900 font-medium">{{ budget.montant_equipements|floatformat:0 }} MAD</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Études:</span>
+                    <span class="text-gray-900 font-medium">{{ budget.montant_etudes|floatformat:0 }} MAD</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Divers:</span>
+                    <span class="text-gray-900 font-medium">{{ budget.montant_divers|floatformat:0 }} MAD</span>
+                </div>
+                <hr>
+                <div class="flex justify-between text-lg font-bold">
+                    <span class="text-gray-900">Total:</span>
+                    <span class="text-blue-600">{{ budget.montant_total|floatformat:0 }} MAD</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Suivi Financier -->
+        <div class="card-instagram p-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                <i class="fas fa-chart-line mr-2 text-orange-600"></i>
+                Suivi Financier
+            </h2>
+            <div class="space-y-4">
+                <!-- Engagement -->
+                <div>
+                    <div class="flex justify-between text-sm mb-1">
+                        <span class="text-gray-600">Engagé</span>
+                        <span class="font-medium">{{ budget.montant_engage|floatformat:0 }} MAD ({{ budget.taux_engagement|floatformat:1 }}%)</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-3">
+                        <div class="bg-orange-600 h-3 rounded-full transition-all duration-300" style="width: {{ budget.taux_engagement }}%"></div>
+                    </div>
+                </div>
+                
+                <!-- Réalisation -->
+                <div>
+                    <div class="flex justify-between text-sm mb-1">
+                        <span class="text-gray-600">Réalisé</span>
+                        <span class="font-medium">{{ budget.montant_realise|floatformat:0 }} MAD ({{ budget.taux_realisation|floatformat:1 }}%)</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-3">
+                        <div class="bg-green-600 h-3 rounded-full transition-all duration-300" style="width: {{ budget.taux_realisation }}%"></div>
+                    </div>
+                </div>
+
+                <!-- Reste à engager -->
+                <div class="pt-2 border-t">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Reste à engager:</span>
+                        <span class="text-gray-900 font-medium">{{ budget.reste_a_engager|floatformat:0 }} MAD</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Reste à réaliser:</span>
+                        <span class="text-gray-900 font-medium">{{ budget.reste_a_realiser|floatformat:0 }} MAD</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alertes -->
+    {% if budget.is_depassement or budget.is_alerte_budget %}
+    <div class="card-instagram p-6 border-l-4 {% if budget.is_depassement %}border-red-500 bg-red-50{% else %}border-orange-500 bg-orange-50{% endif %}">
+        <div class="flex items-center">
+            <i class="fas fa-exclamation-triangle text-2xl {% if budget.is_depassement %}text-red-600{% else %}text-orange-600{% endif %} mr-3"></i>
+            <div>
+                {% if budget.is_depassement %}
+                <h3 class="text-lg font-semibold text-red-800">Dépassement Budgétaire</h3>
+                <p class="text-red-700">
+                    Le budget est dépassé de {{ budget.pourcentage_depassement|floatformat:1 }}% 
+                    ({{ budget.montant_engage|sub:budget.montant_total|floatformat:0 }} MAD)
+                </p>
+                {% else %}
+                <h3 class="text-lg font-semibold text-orange-800">Alerte Budgétaire</h3>
+                <p class="text-orange-700">
+                    Plus de 80% du budget est engagé. Surveillance recommandée.
+                </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Factures Associées -->
+    <div class="card-instagram p-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">
+            <i class="fas fa-file-invoice mr-2 text-purple-600"></i>
+            Factures Associées
+        </h2>
+        
+        {% if factures %}
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Numéro</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Montant</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Statut</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for facture in factures %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                            {{ facture.numero }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            {{ facture.get_type_facture_display }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {{ facture.montant_ttc|floatformat:0 }} MAD
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            {{ facture.date_emission|date:"d/m/Y" }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            {% with statut=facture.statut_paiement %}
+                            <span class="badge badge-{{ statut.color }}">{{ statut.label }}</span>
+                            {% endwith %}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                            <a href="{% url 'finance:facture_detail' facture.pk %}" class="text-blue-600 hover:text-blue-900">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="mt-4 text-center">
+            <a href="{% url 'finance:facture_list' %}?site={{ budget.site.id }}" class="text-blue-600 hover:text-blue-800">
+                Voir toutes les factures de ce site →
+            </a>
+        </div>
+        {% else %}
+        <div class="text-center py-8 text-gray-500">
+            <i class="fas fa-file-invoice text-4xl mb-4"></i>
+            <p>Aucune facture associée à ce budget</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Statistiques de Paiement -->
+    {% if paiements_stats.total_facture %}
+    <div class="card-instagram p-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">
+            <i class="fas fa-chart-pie mr-2 text-indigo-600"></i>
+            Statistiques de Paiement
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="text-center">
+                <p class="text-2xl font-bold text-blue-600">{{ paiements_stats.total_facture|floatformat:0 }}</p>
+                <p class="text-sm text-gray-600">Total Facturé (MAD)</p>
+            </div>
+            <div class="text-center">
+                <p class="text-2xl font-bold text-green-600">{{ paiements_stats.total_paye|default:0|floatformat:0 }}</p>
+                <p class="text-sm text-gray-600">Total Payé (MAD)</p>
+            </div>
+            <div class="text-center">
+                <p class="text-2xl font-bold text-orange-600">{{ paiements_stats.total_facture|sub:paiements_stats.total_paye|default:paiements_stats.total_facture|floatformat:0 }}</p>
+                <p class="text-sm text-gray-600">En Attente (MAD)</p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

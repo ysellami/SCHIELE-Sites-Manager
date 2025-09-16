@@ -1,0 +1,819 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard Tâches - Schiele Maroc{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Variables CSS pour la cohérence */
+    :root {
+        --primary-color: #3b82f6;
+        --secondary-color: #64748b;
+        --success-color: #10b981;
+        --warning-color: #f59e0b;
+        --danger-color: #ef4444;
+        --bg-primary: #f8fafc;
+        --bg-secondary: #ffffff;
+        --border-color: #e2e8f0;
+        --text-primary: #1e293b;
+        --text-secondary: #64748b;
+        --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        --radius-sm: 6px;
+        --radius-md: 8px;
+        --radius-lg: 12px;
+    }
+
+    /* Layout principal */
+    .dashboard-container {
+        background: var(--bg-primary);
+        min-height: calc(100vh - 120px);
+        padding: 1rem;
+        margin: 0.5rem;
+        border-radius: var(--radius-lg);
+    }
+
+    .dashboard-header {
+        background: var(--bg-secondary);
+        border-radius: var(--radius-lg);
+        padding: 2rem;
+        margin-bottom: 1.5rem;
+        box-shadow: var(--shadow-sm);
+        border: 1px solid var(--border-color);
+        text-align: center;
+    }
+
+    .dashboard-title {
+        font-size: 2.25rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 0.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+    }
+
+    .dashboard-subtitle {
+        color: var(--text-secondary);
+        font-size: 1.125rem;
+    }
+
+    /* Grille de statistiques */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: 2rem;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stat-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, var(--primary-color), var(--success-color));
+        transition: all 0.3s ease;
+    }
+
+    .stat-card:hover {
+        box-shadow: var(--shadow-lg);
+        transform: translateY(-4px);
+    }
+
+    .stat-card:hover::before {
+        height: 6px;
+    }
+
+    .stat-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 1rem;
+    }
+
+    .stat-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: var(--radius-lg);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        color: white;
+        background: linear-gradient(135deg, var(--primary-color), #2563eb);
+    }
+
+    .stat-trend {
+        font-size: 0.875rem;
+        font-weight: 600;
+        padding: 0.25rem 0.75rem;
+        border-radius: var(--radius-sm);
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    .trend-up {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .trend-down {
+        background: #fee2e2;
+        color: #dc2626;
+    }
+
+    .trend-stable {
+        background: #f1f5f9;
+        color: #475569;
+    }
+
+    .stat-number {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 0.5rem;
+    }
+
+    .stat-label {
+        color: var(--text-secondary);
+        font-size: 1rem;
+        font-weight: 500;
+    }
+
+    .stat-details {
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--border-color);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .stat-detail-item {
+        text-align: center;
+    }
+
+    .stat-detail-number {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+
+    .stat-detail-label {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    /* Graphiques et widgets */
+    .widgets-grid {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .widget {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: 1.5rem;
+        box-shadow: var(--shadow-sm);
+    }
+
+    .widget-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 1.5rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .widget-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .widget-action {
+        color: var(--primary-color);
+        font-size: 0.875rem;
+        text-decoration: none;
+        font-weight: 500;
+        transition: color 0.2s ease;
+    }
+
+    .widget-action:hover {
+        color: #2563eb;
+    }
+
+    /* Tâches récentes */
+    .recent-task {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem;
+        border-radius: var(--radius-md);
+        transition: all 0.2s ease;
+        cursor: pointer;
+        border: 1px solid transparent;
+    }
+
+    .recent-task:hover {
+        background: var(--bg-primary);
+        border-color: var(--border-color);
+    }
+
+    .task-priority-indicator {
+        width: 4px;
+        height: 40px;
+        border-radius: 2px;
+        flex-shrink: 0;
+    }
+
+    .priority-critique { background: var(--danger-color); }
+    .priority-haute { background: #ea580c; }
+    .priority-normale { background: var(--primary-color); }
+    .priority-basse { background: var(--success-color); }
+
+    .task-info {
+        flex: 1;
+    }
+
+    .task-title {
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 0.25rem;
+    }
+
+    .task-meta {
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .task-status {
+        padding: 0.25rem 0.75rem;
+        border-radius: var(--radius-sm);
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .status-a_faire { background: #f1f5f9; color: #475569; }
+    .status-en_cours { background: #dbeafe; color: #1d4ed8; }
+    .status-en_attente { background: #fef3c7; color: #92400e; }
+    .status-terminee { background: #d1fae5; color: #065f46; }
+
+    /* Actions rapides */
+    .quick-actions {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+    }
+
+    .quick-action {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: 1.5rem;
+        text-align: center;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .quick-action:hover {
+        box-shadow: var(--shadow-md);
+        transform: translateY(-2px);
+        border-color: var(--primary-color);
+    }
+
+    .quick-action-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: var(--radius-lg);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        color: white;
+        background: linear-gradient(135deg, var(--primary-color), #2563eb);
+    }
+
+    .quick-action-title {
+        font-weight: 600;
+        color: var(--text-primary);
+        margin: 0;
+    }
+
+    .quick-action-desc {
+        color: var(--text-secondary);
+        font-size: 0.875rem;
+        margin: 0;
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+        .widgets-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .dashboard-container {
+            padding: 1rem;
+            margin: 0.5rem;
+        }
+        
+        .dashboard-header {
+            padding: 1.5rem;
+        }
+        
+        .dashboard-title {
+            font-size: 1.875rem;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .stats-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .stat-card {
+            padding: 1.5rem;
+        }
+        
+        .quick-actions {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <!-- En-tête du Dashboard -->
+    <div class="dashboard-header">
+        <h1 class="dashboard-title">
+            <i class="fas fa-tachometer-alt" style="color: var(--primary-color);"></i>
+            Dashboard des Tâches
+        </h1>
+        <p class="dashboard-subtitle">Vue d'ensemble de la gestion des tâches - Schiele Maroc</p>
+    </div>
+
+    <!-- Statistiques principales -->
+    <div class="stats-grid">
+        <div class="stat-card" onclick="window.location.href='{% url 'tasks:list' %}'">
+            <div class="stat-header">
+                <div class="stat-icon">
+                    <i class="fas fa-tasks"></i>
+                </div>
+                <div class="stat-trend trend-up">
+                    <i class="fas fa-arrow-up"></i>
+                    +12%
+                </div>
+            </div>
+            <div class="stat-number">{{ stats.total|default:0 }}</div>
+            <div class="stat-label">Total des tâches</div>
+            <div class="stat-details">
+                <div class="stat-detail-item">
+                    <div class="stat-detail-number">{{ stats.cette_semaine|default:0 }}</div>
+                    <div class="stat-detail-label">Cette semaine</div>
+                </div>
+                <div class="stat-detail-item">
+                    <div class="stat-detail-number">{{ stats.ce_mois|default:0 }}</div>
+                    <div class="stat-detail-label">Ce mois</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="stat-card" onclick="filterTasks('en_cours')">
+            <div class="stat-header">
+                <div class="stat-icon" style="background: linear-gradient(135deg, var(--primary-color), #2563eb);">
+                    <i class="fas fa-play"></i>
+                </div>
+                <div class="stat-trend trend-stable">
+                    <i class="fas fa-minus"></i>
+                    0%
+                </div>
+            </div>
+            <div class="stat-number">{{ stats.en_cours|default:0 }}</div>
+            <div class="stat-label">Tâches en cours</div>
+            <div class="stat-details">
+                <div class="stat-detail-item">
+                    <div class="stat-detail-number">{{ stats.en_cours_urgent|default:0 }}</div>
+                    <div class="stat-detail-label">Urgentes</div>
+                </div>
+                <div class="stat-detail-item">
+                    <div class="stat-detail-number">{{ stats.en_cours_retard|default:0 }}</div>
+                    <div class="stat-detail-label">En retard</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="stat-card" onclick="filterTasks('terminee')">
+            <div class="stat-header">
+                <div class="stat-icon" style="background: linear-gradient(135deg, var(--success-color), #059669);">
+                    <i class="fas fa-check"></i>
+                </div>
+                <div class="stat-trend trend-up">
+                    <i class="fas fa-arrow-up"></i>
+                    +8%
+                </div>
+            </div>
+            <div class="stat-number">{{ stats.terminee|default:0 }}</div>
+            <div class="stat-label">Tâches terminées</div>
+            <div class="stat-details">
+                <div class="stat-detail-item">
+                    <div class="stat-detail-number">{{ stats.terminee_semaine|default:0 }}</div>
+                    <div class="stat-detail-label">Cette semaine</div>
+                </div>
+                <div class="stat-detail-item">
+                    <div class="stat-detail-number">{{ stats.taux_completion|default:0 }}%</div>
+                    <div class="stat-detail-label">Taux</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="stat-card" onclick="filterTasks('en_retard')">
+            <div class="stat-header">
+                <div class="stat-icon" style="background: linear-gradient(135deg, var(--danger-color), #dc2626);">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <div class="stat-trend trend-down">
+                    <i class="fas fa-arrow-down"></i>
+                    -5%
+                </div>
+            </div>
+            <div class="stat-number">{{ stats.en_retard|default:0 }}</div>
+            <div class="stat-label">Tâches en retard</div>
+            <div class="stat-details">
+                <div class="stat-detail-item">
+                    <div class="stat-detail-number">{{ stats.critique_retard|default:0 }}</div>
+                    <div class="stat-detail-label">Critiques</div>
+                </div>
+                <div class="stat-detail-item">
+                    <div class="stat-detail-number">{{ stats.moyenne_retard|default:0 }}</div>
+                    <div class="stat-detail-label">Jours moy.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Widgets principaux -->
+    <div class="widgets-grid">
+        <!-- Tâches récentes -->
+        <div class="widget">
+            <div class="widget-header">
+                <h3 class="widget-title">
+                    <i class="fas fa-clock"></i>
+                    Tâches récentes
+                </h3>
+                <a href="{% url 'tasks:list' %}" class="widget-action">Voir toutes</a>
+            </div>
+            <div class="recent-tasks">
+                {% for task in recent_tasks %}
+                <div class="recent-task" onclick="viewTask({{ task.id }})">
+                    <div class="task-priority-indicator priority-{{ task.priorite }}"></div>
+                    <div class="task-info">
+                        <div class="task-title">{{ task.titre|truncatechars:50 }}</div>
+                        <div class="task-meta">
+                            <span>{{ task.site.code_station }}</span>
+                            <span>{{ task.date_creation|timesince }} ago</span>
+                            {% if task.assignee %}
+                            <span>{{ task.assignee.get_full_name|default:task.assignee.username }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="task-status status-{{ task.statut }}">
+                        {{ task.get_statut_display }}
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center py-8 text-gray-500">
+                    <i class="fas fa-tasks text-2xl mb-2"></i>
+                    <p>Aucune tâche récente</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Actions rapides -->
+        <div class="widget">
+            <div class="widget-header">
+                <h3 class="widget-title">
+                    <i class="fas fa-bolt"></i>
+                    Actions rapides
+                </h3>
+            </div>
+            <div class="quick-actions">
+                <a href="{% url 'tasks:create' %}" class="quick-action">
+                    <div class="quick-action-icon">
+                        <i class="fas fa-plus"></i>
+                    </div>
+                    <h4 class="quick-action-title">Nouvelle tâche</h4>
+                    <p class="quick-action-desc">Créer une nouvelle tâche</p>
+                </a>
+
+                <a href="{% url 'tasks:kanban' %}" class="quick-action">
+                    <div class="quick-action-icon" style="background: linear-gradient(135deg, var(--warning-color), #d97706);">
+                        <i class="fas fa-columns"></i>
+                    </div>
+                    <h4 class="quick-action-title">Vue Kanban</h4>
+                    <p class="quick-action-desc">Tableau de bord visuel</p>
+                </a>
+
+                <a href="{% url 'tasks:list' %}?status=en_retard" class="quick-action">
+                    <div class="quick-action-icon" style="background: linear-gradient(135deg, var(--danger-color), #dc2626);">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <h4 class="quick-action-title">Tâches urgentes</h4>
+                    <p class="quick-action-desc">Voir les tâches en retard</p>
+                </a>
+
+                <a href="{% url 'tasks:list' %}?assignee={{ request.user.id }}" class="quick-action">
+                    <div class="quick-action-icon" style="background: linear-gradient(135deg, var(--success-color), #059669);">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <h4 class="quick-action-title">Mes tâches</h4>
+                    <p class="quick-action-desc">Tâches qui me sont assignées</p>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Initialisation du dashboard
+document.addEventListener('DOMContentLoaded', function() {
+    initDashboard();
+    initAnimations();
+});
+
+// Initialiser le dashboard
+function initDashboard() {
+    // Animer les compteurs au chargement
+    animateCounters();
+
+    // Initialiser les tooltips
+    initTooltips();
+
+    // Mettre à jour les données en temps réel (optionnel)
+    // setInterval(updateDashboardData, 30000); // Toutes les 30 secondes
+}
+
+// Animer les compteurs
+function animateCounters() {
+    const counters = document.querySelectorAll('.stat-number');
+
+    counters.forEach(counter => {
+        const target = parseInt(counter.textContent);
+        const duration = 2000; // 2 secondes
+        const step = target / (duration / 16); // 60 FPS
+        let current = 0;
+
+        const timer = setInterval(() => {
+            current += step;
+            if (current >= target) {
+                counter.textContent = target;
+                clearInterval(timer);
+            } else {
+                counter.textContent = Math.floor(current);
+            }
+        }, 16);
+    });
+}
+
+// Initialiser les animations
+function initAnimations() {
+    // Observer pour les animations au scroll
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.opacity = '1';
+                entry.target.style.transform = 'translateY(0)';
+            }
+        });
+    }, {
+        threshold: 0.1
+    });
+
+    // Observer les cartes statistiques
+    document.querySelectorAll('.stat-card, .widget').forEach(card => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(20px)';
+        card.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+        observer.observe(card);
+    });
+}
+
+// Initialiser les tooltips
+function initTooltips() {
+    const tooltipElements = document.querySelectorAll('[title]');
+
+    tooltipElements.forEach(element => {
+        element.addEventListener('mouseenter', showTooltip);
+        element.addEventListener('mouseleave', hideTooltip);
+    });
+}
+
+// Afficher un tooltip
+function showTooltip(e) {
+    const tooltip = document.createElement('div');
+    tooltip.className = 'tooltip';
+    tooltip.textContent = e.target.getAttribute('title');
+    tooltip.style.cssText = `
+        position: absolute;
+        background: #1f2937;
+        color: white;
+        padding: 0.5rem 0.75rem;
+        border-radius: 6px;
+        font-size: 0.875rem;
+        z-index: 1000;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+    `;
+
+    document.body.appendChild(tooltip);
+
+    const rect = e.target.getBoundingClientRect();
+    tooltip.style.left = rect.left + (rect.width / 2) - (tooltip.offsetWidth / 2) + 'px';
+    tooltip.style.top = rect.top - tooltip.offsetHeight - 8 + 'px';
+
+    setTimeout(() => tooltip.style.opacity = '1', 10);
+
+    e.target.tooltipElement = tooltip;
+    e.target.removeAttribute('title');
+}
+
+// Masquer un tooltip
+function hideTooltip(e) {
+    if (e.target.tooltipElement) {
+        e.target.tooltipElement.remove();
+        e.target.setAttribute('title', e.target.tooltipElement.textContent);
+        delete e.target.tooltipElement;
+    }
+}
+
+// Filtrer les tâches par statut
+function filterTasks(status) {
+    let url = '{% url "tasks:list" %}';
+    if (status && status !== 'total') {
+        url += `?status=${status}`;
+    }
+    window.location.href = url;
+}
+
+// Voir les détails d'une tâche
+function viewTask(taskId) {
+    window.location.href = `{% url 'tasks:detail' 0 %}`.replace('0', taskId);
+}
+
+// Mettre à jour les données du dashboard (optionnel)
+function updateDashboardData() {
+    fetch('{% url "tasks:dashboard_data" %}', {
+        method: 'GET',
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        // Mettre à jour les statistiques
+        updateStats(data.stats);
+
+        // Mettre à jour les tâches récentes
+        updateRecentTasks(data.recent_tasks);
+    })
+    .catch(error => {
+        console.error('Erreur lors de la mise à jour:', error);
+    });
+}
+
+// Mettre à jour les statistiques
+function updateStats(stats) {
+    Object.keys(stats).forEach(key => {
+        const element = document.querySelector(`[data-stat="${key}"] .stat-number`);
+        if (element) {
+            const newValue = stats[key];
+            const currentValue = parseInt(element.textContent);
+
+            if (newValue !== currentValue) {
+                animateCounterUpdate(element, currentValue, newValue);
+            }
+        }
+    });
+}
+
+// Animer la mise à jour d'un compteur
+function animateCounterUpdate(element, from, to) {
+    const duration = 1000;
+    const step = (to - from) / (duration / 16);
+    let current = from;
+
+    const timer = setInterval(() => {
+        current += step;
+        if ((step > 0 && current >= to) || (step < 0 && current <= to)) {
+            element.textContent = to;
+            clearInterval(timer);
+        } else {
+            element.textContent = Math.floor(current);
+        }
+    }, 16);
+}
+
+// Mettre à jour les tâches récentes
+function updateRecentTasks(tasks) {
+    const container = document.querySelector('.recent-tasks');
+    if (container && tasks) {
+        // Ici vous pouvez implémenter la logique de mise à jour des tâches récentes
+        console.log('Mise à jour des tâches récentes:', tasks);
+    }
+}
+
+// Raccourcis clavier
+document.addEventListener('keydown', function(e) {
+    // Ctrl+N pour nouvelle tâche
+    if (e.ctrlKey && e.key === 'n') {
+        e.preventDefault();
+        window.location.href = '{% url "tasks:create" %}';
+    }
+
+    // K pour vue Kanban
+    if (e.key === 'k' && !e.ctrlKey && !e.altKey) {
+        const activeElement = document.activeElement;
+        if (activeElement.tagName !== 'INPUT' && activeElement.tagName !== 'TEXTAREA') {
+            window.location.href = '{% url "tasks:kanban" %}';
+        }
+    }
+
+    // L pour liste des tâches
+    if (e.key === 'l' && !e.ctrlKey && !e.altKey) {
+        const activeElement = document.activeElement;
+        if (activeElement.tagName !== 'INPUT' && activeElement.tagName !== 'TEXTAREA') {
+            window.location.href = '{% url "tasks:list" %}';
+        }
+    }
+});
+
+// Notification de bienvenue
+setTimeout(() => {
+    showWelcomeNotification();
+}, 1000);
+
+function showWelcomeNotification() {
+    const notification = document.createElement('div');
+    notification.className = 'fixed top-4 right-4 z-50 p-4 bg-blue-500 text-white rounded-lg shadow-lg max-w-sm transform translate-x-full transition-all duration-300';
+    notification.innerHTML = `
+        <div class="flex items-center">
+            <i class="fas fa-info-circle mr-3"></i>
+            <div>
+                <div class="font-semibold">Bienvenue sur le Dashboard</div>
+                <div class="text-sm opacity-90">Utilisez les raccourcis: K (Kanban), L (Liste), Ctrl+N (Nouvelle tâche)</div>
+            </div>
+            <button class="ml-3 text-white hover:text-gray-200" onclick="this.parentElement.parentElement.remove()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    `;
+
+    document.body.appendChild(notification);
+
+    setTimeout(() => notification.classList.remove('translate-x-full'), 10);
+    setTimeout(() => {
+        notification.classList.add('translate-x-full');
+        setTimeout(() => notification.remove(), 300);
+    }, 8000);
+}
+</script>
+{% endblock %}

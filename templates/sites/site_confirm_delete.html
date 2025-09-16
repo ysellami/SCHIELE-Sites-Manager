@@ -1,0 +1,226 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Supprimer {{ site.code_site }} - Station FollowUp ONEE{% endblock %}
+
+{% block extra_css %}
+<style>
+    .delete-container {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        max-width: 600px;
+        margin: 0 auto;
+    }
+    
+    .warning-icon {
+        width: 80px;
+        height: 80px;
+        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 2rem;
+        animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+    }
+    
+    .site-info {
+        background: rgba(248, 250, 252, 0.8);
+        padding: 1.5rem;
+        border-radius: 12px;
+        border: 1px solid rgba(226, 232, 240, 0.8);
+        margin: 2rem 0;
+    }
+    
+    .site-info h3 {
+        color: #1e293b;
+        font-size: 1.125rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid #e2e8f0;
+    }
+    
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+    }
+    
+    .info-item {
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .info-label {
+        font-size: 0.875rem;
+        color: #6b7280;
+        font-weight: 500;
+        margin-bottom: 0.25rem;
+    }
+    
+    .info-value {
+        font-weight: 600;
+        color: #1f2937;
+    }
+    
+    .btn-danger {
+        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        color: white;
+        padding: 0.75rem 2rem;
+        border: none;
+        border-radius: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-block;
+    }
+    
+    .btn-danger:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(239, 68, 68, 0.3);
+    }
+    
+    .btn-secondary {
+        background: #6b7280;
+        color: white;
+        padding: 0.75rem 2rem;
+        border: none;
+        border-radius: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-block;
+        margin-right: 1rem;
+    }
+    
+    .btn-secondary:hover {
+        background: #4b5563;
+        transform: translateY(-1px);
+    }
+    
+    .warning-text {
+        background: rgba(254, 226, 226, 0.8);
+        border: 1px solid rgba(248, 113, 113, 0.3);
+        border-radius: 12px;
+        padding: 1rem;
+        margin: 1.5rem 0;
+    }
+    
+    .warning-text p {
+        color: #991b1b;
+        font-weight: 500;
+        margin: 0;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    <div class="delete-container p-8">
+        <!-- Icône d'avertissement -->
+        <div class="warning-icon">
+            <i class="fas fa-exclamation-triangle text-white text-3xl"></i>
+        </div>
+        
+        <!-- Titre -->
+        <div class="text-center mb-6">
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">Confirmer la suppression</h1>
+            <p class="text-gray-600">
+                Vous êtes sur le point de supprimer définitivement ce site
+            </p>
+        </div>
+        
+        <!-- Informations du site -->
+        <div class="site-info">
+            <h3><i class="fas fa-info-circle mr-2 text-blue-500"></i>Informations du site</h3>
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="info-label">Code du site</span>
+                    <span class="info-value">{{ site.code_site }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">Libellé</span>
+                    <span class="info-value">{{ site.libelle }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">Région</span>
+                    <span class="info-value">{{ site.region|default:"Non spécifiée" }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">Province</span>
+                    <span class="info-value">{{ site.province|default:"Non spécifiée" }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">Type de traitement</span>
+                    <span class="info-value">{{ site.get_type_traitement_display }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">Capacité</span>
+                    <span class="info-value">{{ site.capacite_lps|default:"Non spécifiée" }} L/s</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">Statut</span>
+                    <span class="info-value">{{ site.get_statut_display }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">Date de création</span>
+                    <span class="info-value">{{ site.created_at|date:"d/m/Y H:i" }}</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Avertissement -->
+        <div class="warning-text">
+            <p>
+                <i class="fas fa-exclamation-triangle mr-2"></i>
+                <strong>Attention :</strong> Cette action est irréversible. Toutes les données associées à ce site 
+                (tâches, documents, historique) seront également supprimées.
+            </p>
+        </div>
+        
+        <!-- Formulaire de confirmation -->
+        <form method="post" class="text-center">
+            {% csrf_token %}
+            <div class="flex justify-center space-x-4 pt-6 border-t border-gray-200">
+                <a href="{% url 'sites:detail' site.pk %}" class="btn-secondary">
+                    <i class="fas fa-times mr-2"></i>Annuler
+                </a>
+                <button type="submit" class="btn-danger">
+                    <i class="fas fa-trash mr-2"></i>Supprimer définitivement
+                </button>
+            </div>
+        </form>
+        
+        <!-- Liens de navigation -->
+        <div class="text-center mt-6 pt-6 border-t border-gray-200">
+            <p class="text-sm text-gray-500 mb-3">Autres actions disponibles :</p>
+            <div class="flex justify-center space-x-4">
+                <a href="{% url 'sites:list' %}" class="text-blue-600 hover:text-blue-800 text-sm">
+                    <i class="fas fa-list mr-1"></i>Retour à la liste
+                </a>
+                <a href="{% url 'sites:edit' site.pk %}" class="text-green-600 hover:text-green-800 text-sm">
+                    <i class="fas fa-edit mr-1"></i>Modifier le site
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,259 @@
+{% extends 'base.html' %}
+
+{% block title %}Factures - Station FollowUp{% endblock %}
+
+{% block extra_css %}
+<style>
+    .facture-container {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 2rem 0;
+    }
+    
+    .facture-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(20px);
+        border-radius: 24px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    
+    .facture-header {
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: white;
+        border-radius: 24px 24px 0 0;
+        padding: 2rem;
+        text-align: center;
+    }
+    
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+    
+    .stat-card {
+        background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+        border-radius: 16px;
+        padding: 1.5rem;
+        text-align: center;
+        border: 1px solid #e2e8f0;
+    }
+    
+    .stat-number {
+        font-size: 2rem;
+        font-weight: bold;
+        color: #1e293b;
+    }
+    
+    .stat-label {
+        color: #64748b;
+        font-size: 0.875rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-top: 0.5rem;
+    }
+    
+    .facture-table {
+        background: white;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    }
+    
+    .table-header {
+        background: #f8fafc;
+        font-weight: 600;
+        color: #374151;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        font-size: 0.875rem;
+    }
+    
+    .status-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    
+    .status-brouillon { background: #f3f4f6; color: #374151; }
+    .status-emise { background: #dbeafe; color: #1d4ed8; }
+    .status-envoyee { background: #fef3c7; color: #d97706; }
+    .status-payee { background: #d1fae5; color: #065f46; }
+    .status-annulee { background: #fecaca; color: #dc2626; }
+    
+    .type-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 0.875rem;
+        font-weight: 600;
+    }
+    
+    .type-avance { background: #e0e7ff; color: #3730a3; }
+    .type-situation { background: #ecfdf5; color: #14532d; }
+    .type-solde { background: #fef3c7; color: #92400e; }
+    .type-penalite { background: #fee2e2; color: #991b1b; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="facture-container">
+    <div class="container mx-auto px-4">
+        <div class="max-w-7xl mx-auto">
+            <div class="facture-card">
+                <div class="facture-header">
+                    <h1 class="text-3xl font-bold mb-2">
+                        <i class="fas fa-file-invoice-dollar mr-3"></i>
+                        Gestion des Factures
+                    </h1>
+                    <p class="text-green-100">Suivi et gestion de la facturation</p>
+                </div>
+                
+                <div class="p-6">
+                    <!-- Statistiques -->
+                    {% if stats %}
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-number">{{ stats.total }}</div>
+                            <div class="stat-label">Total Factures</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number">{{ stats.payees }}</div>
+                            <div class="stat-label">Payées</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number">{{ stats.en_attente }}</div>
+                            <div class="stat-label">En Attente</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number">{{ stats.montant_total|floatformat:0 }} MAD</div>
+                            <div class="stat-label">Montant Total</div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Tableau des factures -->
+                    <div class="facture-table">
+                        <table class="w-full">
+                            <thead class="table-header">
+                                <tr>
+                                    <th class="px-6 py-4 text-left">Numéro</th>
+                                    <th class="px-6 py-4 text-left">Site</th>
+                                    <th class="px-6 py-4 text-left">Type</th>
+                                    <th class="px-6 py-4 text-left">Montant TTC</th>
+                                    <th class="px-6 py-4 text-left">Date Émission</th>
+                                    <th class="px-6 py-4 text-left">Échéance</th>
+                                    <th class="px-6 py-4 text-left">Statut</th>
+                                    <th class="px-6 py-4 text-left">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for facture in page_obj %}
+                                <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                    <td class="px-6 py-4 font-medium">{{ facture.numero }}</td>
+                                    <td class="px-6 py-4">
+                                        <div class="font-medium">{{ facture.site.code_site }}</div>
+                                        <div class="text-sm text-gray-500">{{ facture.site.libelle|truncatechars:30 }}</div>
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <span class="type-badge type-{{ facture.type_facture }}">
+                                            {{ facture.get_type_facture_display }}
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 font-medium">
+                                        {{ facture.montant_ttc|floatformat:2 }} MAD
+                                    </td>
+                                    <td class="px-6 py-4">{{ facture.date_emission|date:"d/m/Y" }}</td>
+                                    <td class="px-6 py-4">
+                                        {% if facture.date_echeance %}
+                                            <span class="{% if facture.is_en_retard %}text-red-600 font-medium{% endif %}">
+                                                {{ facture.date_echeance|date:"d/m/Y" }}
+                                            </span>
+                                        {% else %}
+                                            <span class="text-gray-400">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <span class="status-badge status-{{ facture.statut }}">
+                                            {{ facture.get_statut_display }}
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <div class="flex space-x-2">
+                                            <a href="{% url 'finance:facture_detail' facture.pk %}" 
+                                               class="text-blue-600 hover:text-blue-800" title="Voir détails">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            {% if facture.statut == 'brouillon' %}
+                                            <a href="#"
+                                               class="text-green-600 hover:text-green-800" title="Modifier">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            {% endif %}
+                                            <a href="#" class="text-purple-600 hover:text-purple-800" title="Télécharger PDF">
+                                                <i class="fas fa-download"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="8" class="px-6 py-12 text-center text-gray-500">
+                                        <i class="fas fa-file-invoice text-4xl mb-4 text-gray-300"></i>
+                                        <p class="text-lg">Aucune facture trouvée</p>
+                                        <p class="text-sm">Les factures apparaîtront ici une fois créées</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Pagination -->
+                    {% if page_obj.has_other_pages %}
+                    <div class="flex justify-center mt-6">
+                        <nav class="flex space-x-2">
+                            {% if page_obj.has_previous %}
+                                <a href="?page={{ page_obj.previous_page_number }}" 
+                                   class="px-3 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">
+                                    Précédent
+                                </a>
+                            {% endif %}
+                            
+                            <span class="px-3 py-2 bg-blue-600 text-white rounded-lg">
+                                Page {{ page_obj.number }} sur {{ page_obj.paginator.num_pages }}
+                            </span>
+                            
+                            {% if page_obj.has_next %}
+                                <a href="?page={{ page_obj.next_page_number }}" 
+                                   class="px-3 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">
+                                    Suivant
+                                </a>
+                            {% endif %}
+                        </nav>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Boutons d'action -->
+                    <div class="flex justify-center space-x-4 mt-6 pt-6 border-t border-gray-200">
+                        <a href="{% url 'finance:dashboard' %}" 
+                           class="inline-flex items-center px-6 py-3 bg-gray-600 text-white font-semibold rounded-xl hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-arrow-left mr-2"></i>
+                            Retour Finance
+                        </a>
+                        <a href="#" 
+                           class="inline-flex items-center px-6 py-3 bg-green-600 text-white font-semibold rounded-xl hover:bg-green-700 transition-colors">
+                            <i class="fas fa-plus mr-2"></i>
+                            Nouvelle Facture
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

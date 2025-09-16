@@ -1,0 +1,246 @@
+{% extends 'base.html' %}
+
+{% block title %}Finance - Station FollowUp{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- En-tête -->
+    <div class="bg-gradient-to-r from-green-600 to-emerald-700 rounded-2xl p-6 text-white">
+        <div class="flex items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-bold">Finance</h1>
+                <p class="text-green-100 mt-1">Suivi budgétaire et facturation</p>
+            </div>
+            <div class="text-right">
+                <p class="text-green-100">{{ "now"|date:"l d F Y" }}</p>
+                <p class="text-sm text-green-200">{{ "now"|date:"H:i" }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPIs Financiers -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Budget Total -->
+        <div class="card-instagram p-6 bg-gradient-to-br from-blue-500 to-blue-600 text-white">
+            <div class="flex items-center">
+                <div class="p-3 bg-white bg-opacity-20 rounded-full">
+                    <i class="fas fa-coins text-2xl"></i>
+                </div>
+                <div class="ml-4">
+                    <p class="text-blue-100 text-sm">Budget Total</p>
+                    <p class="text-2xl font-bold">{{ total_budget|floatformat:0 }} MAD</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Montant Engagé -->
+        <div class="card-instagram p-6 bg-gradient-to-br from-orange-500 to-orange-600 text-white">
+            <div class="flex items-center">
+                <div class="p-3 bg-white bg-opacity-20 rounded-full">
+                    <i class="fas fa-chart-line text-2xl"></i>
+                </div>
+                <div class="ml-4">
+                    <p class="text-orange-100 text-sm">Engagé</p>
+                    <p class="text-2xl font-bold">{{ total_engage|floatformat:0 }} MAD</p>
+                    <p class="text-xs text-orange-200">{{ taux_engagement }}%</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Montant Réalisé -->
+        <div class="card-instagram p-6 bg-gradient-to-br from-green-500 to-green-600 text-white">
+            <div class="flex items-center">
+                <div class="p-3 bg-white bg-opacity-20 rounded-full">
+                    <i class="fas fa-check-circle text-2xl"></i>
+                </div>
+                <div class="ml-4">
+                    <p class="text-green-100 text-sm">Réalisé</p>
+                    <p class="text-2xl font-bold">{{ total_realise|floatformat:0 }} MAD</p>
+                    <p class="text-xs text-green-200">{{ taux_realisation }}%</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alertes -->
+        <div class="card-instagram p-6 bg-gradient-to-br from-red-500 to-red-600 text-white">
+            <div class="flex items-center">
+                <div class="p-3 bg-white bg-opacity-20 rounded-full">
+                    <i class="fas fa-exclamation-triangle text-2xl"></i>
+                </div>
+                <div class="ml-4">
+                    <p class="text-red-100 text-sm">Alertes</p>
+                    <p class="text-2xl font-bold">{{ nb_sites_depassement|add:nb_factures_retard }}</p>
+                    <p class="text-xs text-red-200">Dépassements & Retards</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Graphiques et Statistiques -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Répartition des Budgets -->
+        <div class="card-instagram p-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                <i class="fas fa-chart-pie mr-2 text-blue-600"></i>
+                Répartition des Budgets
+            </h2>
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-gray-600">Budgets validés</span>
+                    <div class="flex items-center">
+                        <span class="badge badge-green mr-2">{{ budgets_stats.valides }}</span>
+                        <div class="w-24 bg-gray-200 rounded-full h-2">
+                            <div class="bg-green-600 h-2 rounded-full" style="width: {% widthratio budgets_stats.valides budgets_stats.valides|add:budgets_stats.brouillons 100 %}%"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-gray-600">Brouillons</span>
+                    <div class="flex items-center">
+                        <span class="badge badge-gray mr-2">{{ budgets_stats.brouillons }}</span>
+                        <div class="w-24 bg-gray-200 rounded-full h-2">
+                            <div class="bg-gray-600 h-2 rounded-full" style="width: {% widthratio budgets_stats.brouillons budgets_stats.valides|add:budgets_stats.brouillons 100 %}%"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-gray-600">En alerte</span>
+                    <div class="flex items-center">
+                        <span class="badge badge-red mr-2">{{ budgets_stats.alertes }}</span>
+                        <div class="w-24 bg-gray-200 rounded-full h-2">
+                            <div class="bg-red-600 h-2 rounded-full" style="width: {% widthratio budgets_stats.alertes budgets_stats.valides|add:budgets_stats.brouillons 100 %}%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Taux de Réalisation -->
+        <div class="card-instagram p-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                <i class="fas fa-chart-bar mr-2 text-green-600"></i>
+                Taux de Réalisation
+            </h2>
+            <div class="space-y-4">
+                <div>
+                    <div class="flex justify-between text-sm text-gray-600 mb-1">
+                        <span>Engagement</span>
+                        <span>{{ taux_engagement }}%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-3">
+                        <div class="bg-orange-600 h-3 rounded-full transition-all duration-300" style="width: {{ taux_engagement }}%"></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex justify-between text-sm text-gray-600 mb-1">
+                        <span>Réalisation</span>
+                        <span>{{ taux_realisation }}%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-3">
+                        <div class="bg-green-600 h-3 rounded-full transition-all duration-300" style="width: {{ taux_realisation }}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alertes et Actions Rapides -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Sites en Dépassement -->
+        {% if sites_depassement %}
+        <div class="card-instagram p-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                <i class="fas fa-exclamation-triangle mr-2 text-red-600"></i>
+                Sites en Dépassement Budgétaire
+            </h2>
+            <div class="space-y-3">
+                {% for site in sites_depassement %}
+                <div class="bg-red-50 border border-red-200 rounded-lg p-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="font-medium text-red-800">{{ site.code_station }}</p>
+                            <p class="text-sm text-red-600">{{ site.libelle }}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm font-medium text-red-800">
+                                Dépassement détecté
+                            </p>
+                            <p class="text-xs text-red-600">
+                                {{ site.montant_facture|floatformat:0 }} / {{ site.budget_previsionnel|floatformat:0 }} MAD
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                {% if nb_sites_depassement > 5 %}
+                <div class="text-center">
+                    <a href="{% url 'finance:budget_list' %}?statut=alerte" class="text-blue-600 hover:text-blue-800 text-sm">
+                        Voir tous les {{ nb_sites_depassement }} sites en dépassement →
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Factures en Retard -->
+        {% if factures_retard %}
+        <div class="card-instagram p-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                <i class="fas fa-clock mr-2 text-orange-600"></i>
+                Factures en Retard
+            </h2>
+            <div class="space-y-3">
+                {% for facture in factures_retard %}
+                <div class="bg-orange-50 border border-orange-200 rounded-lg p-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="font-medium text-orange-800">{{ facture.numero }}</p>
+                            <p class="text-sm text-orange-600">{{ facture.site.code_station }}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm font-medium text-orange-800">{{ facture.montant_ttc|floatformat:0 }} MAD</p>
+                            <p class="text-xs text-orange-600">{{ facture.jours_retard }} jours de retard</p>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                {% if nb_factures_retard > 5 %}
+                <div class="text-center">
+                    <a href="{% url 'finance:facture_list' %}?retard=1" class="text-blue-600 hover:text-blue-800 text-sm">
+                        Voir toutes les {{ nb_factures_retard }} factures en retard →
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Actions Rapides -->
+    <div class="card-instagram p-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">
+            <i class="fas fa-bolt mr-2 text-purple-600"></i>
+            Actions Rapides
+        </h2>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <a href="{% url 'finance:budget_list' %}" class="btn-secondary text-center">
+                <i class="fas fa-coins mb-2"></i>
+                <p class="text-sm">Budgets</p>
+            </a>
+            <a href="{% url 'finance:facture_list' %}" class="btn-secondary text-center">
+                <i class="fas fa-file-invoice mb-2"></i>
+                <p class="text-sm">Factures</p>
+            </a>
+            <a href="{% url 'finance:facture_list' %}?retard=1" class="btn-secondary text-center">
+                <i class="fas fa-exclamation-triangle mb-2"></i>
+                <p class="text-sm">Retards</p>
+            </a>
+            <a href="{% url 'reports:dashboard' %}" class="btn-secondary text-center">
+                <i class="fas fa-chart-line mb-2"></i>
+                <p class="text-sm">Rapports</p>
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

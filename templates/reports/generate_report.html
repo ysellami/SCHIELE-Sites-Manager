@@ -1,0 +1,237 @@
+{% extends 'base.html' %}
+
+{% block title %}Générer {{ type_rapport.nom }} - Rapports{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- En-tête -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Générer un Rapport</h1>
+            <p class="text-gray-600">{{ type_rapport.nom }}</p>
+        </div>
+        <div class="flex space-x-3">
+            <a href="{% url 'reports:dashboard' %}" class="btn-secondary">
+                <i class="fas fa-arrow-left mr-2"></i>
+                Retour
+            </a>
+        </div>
+    </div>
+
+    <!-- Formulaire de Génération -->
+    <div class="card-instagram p-6">
+        <form method="post" class="space-y-6">
+            {% csrf_token %}
+            
+            <!-- Informations Générales -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div>
+                    <label for="titre" class="block text-sm font-medium text-gray-700 mb-2">
+                        Titre du Rapport
+                    </label>
+                    <input type="text" 
+                           id="titre" 
+                           name="titre" 
+                           class="form-input" 
+                           value="{{ type_rapport.nom }} - {{ 'now'|date:'d/m/Y' }}"
+                           required>
+                    <p class="text-xs text-gray-500 mt-1">Nom qui apparaîtra sur le rapport généré</p>
+                </div>
+
+                <div>
+                    <label for="format" class="block text-sm font-medium text-gray-700 mb-2">
+                        Format de Sortie
+                    </label>
+                    <select id="format" name="format" class="form-input" required>
+                        {% for format_code, format_name in formats_disponibles %}
+                        <option value="{{ format_code }}" {% if format_code == 'pdf' %}selected{% endif %}>
+                            {{ format_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <p class="text-xs text-gray-500 mt-1">Format du fichier généré</p>
+                </div>
+            </div>
+
+            <!-- Période -->
+            <div class="border-t pt-6">
+                <h3 class="text-lg font-medium text-gray-900 mb-4">
+                    <i class="fas fa-calendar-alt mr-2 text-blue-600"></i>
+                    Période d'Analyse
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="date_debut" class="block text-sm font-medium text-gray-700 mb-2">
+                            Date de Début
+                        </label>
+                        <input type="date" 
+                               id="date_debut" 
+                               name="date_debut" 
+                               class="form-input">
+                        <p class="text-xs text-gray-500 mt-1">Laisser vide pour inclure toutes les données</p>
+                    </div>
+
+                    <div>
+                        <label for="date_fin" class="block text-sm font-medium text-gray-700 mb-2">
+                            Date de Fin
+                        </label>
+                        <input type="date" 
+                               id="date_fin" 
+                               name="date_fin" 
+                               class="form-input">
+                        <p class="text-xs text-gray-500 mt-1">Laisser vide pour inclure toutes les données</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sélection des Sites -->
+            <div class="border-t pt-6">
+                <h3 class="text-lg font-medium text-gray-900 mb-4">
+                    <i class="fas fa-map-marker-alt mr-2 text-green-600"></i>
+                    Sites à Inclure
+                </h3>
+                
+                <div class="mb-4">
+                    <div class="flex items-center space-x-4">
+                        <label class="inline-flex items-center">
+                            <input type="checkbox" id="select_all_sites" class="form-checkbox">
+                            <span class="ml-2 text-sm text-gray-700">Sélectionner tous les sites</span>
+                        </label>
+                        <span class="text-sm text-gray-500">{{ sites.count }} sites disponibles</span>
+                    </div>
+                </div>
+
+                <div class="max-h-64 overflow-y-auto border border-gray-200 rounded-lg p-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                        {% for site in sites %}
+                        <label class="inline-flex items-start">
+                            <input type="checkbox" 
+                                   name="sites" 
+                                   value="{{ site.id }}" 
+                                   class="form-checkbox site-checkbox mt-1">
+                            <div class="ml-2">
+                                <span class="text-sm font-medium text-gray-900">{{ site.code_station }}</span>
+                                <p class="text-xs text-gray-600">{{ site.libelle|truncatechars:30 }}</p>
+                                <p class="text-xs text-gray-500">{{ site.region }}</p>
+                            </div>
+                        </label>
+                        {% empty %}
+                        <div class="col-span-full text-center py-4 text-gray-500">
+                            <p>Aucun site disponible</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <p class="text-xs text-gray-500 mt-2">
+                    Laisser vide pour inclure tous les sites actifs
+                </p>
+            </div>
+
+            <!-- Description du Rapport -->
+            <div class="border-t pt-6">
+                <h3 class="text-lg font-medium text-gray-900 mb-4">
+                    <i class="fas fa-info-circle mr-2 text-purple-600"></i>
+                    À Propos de ce Rapport
+                </h3>
+                <div class="bg-gray-50 rounded-lg p-4">
+                    <p class="text-sm text-gray-700">{{ type_rapport.description }}</p>
+                    
+                    {% if type_rapport.nom == 'Rapport Exécutif' %}
+                    <div class="mt-3">
+                        <p class="text-sm font-medium text-gray-900 mb-2">Ce rapport inclut :</p>
+                        <ul class="text-sm text-gray-600 space-y-1">
+                            <li>• Statistiques globales des projets</li>
+                            <li>• Répartition par région</li>
+                            <li>• Sites en retard</li>
+                            <li>• Indicateurs de performance clés</li>
+                        </ul>
+                    </div>
+                    {% elif type_rapport.nom == 'Rapport Financier' %}
+                    <div class="mt-3">
+                        <p class="text-sm font-medium text-gray-900 mb-2">Ce rapport inclut :</p>
+                        <ul class="text-sm text-gray-600 space-y-1">
+                            <li>• Analyse budgétaire détaillée</li>
+                            <li>• Taux d'engagement et de réalisation</li>
+                            <li>• Sites en dépassement budgétaire</li>
+                            <li>• Factures en retard de paiement</li>
+                        </ul>
+                    </div>
+                    {% elif type_rapport.nom == 'Rapport d\'Avancement' %}
+                    <div class="mt-3">
+                        <p class="text-sm font-medium text-gray-900 mb-2">Ce rapport inclut :</p>
+                        <ul class="text-sm text-gray-600 space-y-1">
+                            <li>• Avancement physique des projets</li>
+                            <li>• Statistiques des tâches</li>
+                            <li>• Analyse par région</li>
+                            <li>• Projets en retard</li>
+                        </ul>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="border-t pt-6">
+                <div class="flex items-center justify-between">
+                    <div class="text-sm text-gray-600">
+                        <i class="fas fa-info-circle mr-1"></i>
+                        La génération peut prendre quelques minutes selon la quantité de données
+                    </div>
+                    <div class="flex space-x-3">
+                        <a href="{% url 'reports:dashboard' %}" class="btn-secondary">
+                            Annuler
+                        </a>
+                        <button type="submit" class="btn-primary">
+                            <i class="fas fa-play mr-2"></i>
+                            Générer le Rapport
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Gestion de la sélection de tous les sites
+    const selectAllCheckbox = document.getElementById('select_all_sites');
+    const siteCheckboxes = document.querySelectorAll('.site-checkbox');
+    
+    selectAllCheckbox.addEventListener('change', function() {
+        siteCheckboxes.forEach(checkbox => {
+            checkbox.checked = this.checked;
+        });
+    });
+    
+    // Mettre à jour le checkbox "Tout sélectionner" quand on change les sites individuels
+    siteCheckboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', function() {
+            const checkedCount = document.querySelectorAll('.site-checkbox:checked').length;
+            const totalCount = siteCheckboxes.length;
+            
+            selectAllCheckbox.checked = checkedCount === totalCount;
+            selectAllCheckbox.indeterminate = checkedCount > 0 && checkedCount < totalCount;
+        });
+    });
+    
+    // Validation des dates
+    const dateDebut = document.getElementById('date_debut');
+    const dateFin = document.getElementById('date_fin');
+    
+    dateDebut.addEventListener('change', function() {
+        if (this.value && dateFin.value && this.value > dateFin.value) {
+            alert('La date de début ne peut pas être postérieure à la date de fin');
+            this.value = '';
+        }
+    });
+    
+    dateFin.addEventListener('change', function() {
+        if (this.value && dateDebut.value && this.value < dateDebut.value) {
+            alert('La date de fin ne peut pas être antérieure à la date de début');
+            this.value = '';
+        }
+    });
+});
+</script>
+{% endblock %}

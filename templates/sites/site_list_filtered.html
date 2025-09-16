@@ -1,0 +1,1019 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Liste Complète des Sites - Schiele Maroc{% endblock %}
+
+{% block extra_css %}
+<style>
+    .sites-container {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 0.5rem 0;
+    }
+
+    .content-wrapper {
+        background: rgba(255, 255, 255, 0.98);
+        backdrop-filter: blur(20px);
+        border-radius: 16px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        margin: 0.5rem;
+        overflow: hidden;
+    }
+    
+    .header-section {
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: white;
+        padding: 2rem;
+        text-align: center;
+    }
+    
+    .header-title {
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+    
+    .header-subtitle {
+        opacity: 0.9;
+        font-size: 1.1rem;
+    }
+    
+    .stats-bar {
+        background: #f8fafc;
+        padding: 2rem;
+        border-bottom: 1px solid #e2e8f0;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        max-width: 100%;
+    }
+
+    /* Responsive grid pour les statistiques */
+    @media (min-width: 768px) and (max-width: 1199px) {
+        .stats-bar {
+            grid-template-columns: repeat(3, 1fr);
+        }
+    }
+
+    @media (min-width: 1200px) {
+        .stats-bar {
+            grid-template-columns: repeat(7, 1fr);
+        }
+    }
+
+    .stat-item {
+        background: white;
+        border-radius: 16px;
+        padding: 1.5rem;
+        text-align: center;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        border: 1px solid #e2e8f0;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stat-item::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--stat-color);
+        border-radius: 16px 16px 0 0;
+    }
+
+    .stat-item:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 24px -4px rgba(0, 0, 0, 0.15);
+    }
+
+    .stat-number {
+        font-size: 2.25rem;
+        font-weight: 800;
+        margin-bottom: 0.5rem;
+        color: var(--stat-color);
+        line-height: 1;
+    }
+
+    .stat-label {
+        font-size: 0.875rem;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        font-weight: 600;
+        margin: 0;
+    }
+
+    /* Variables CSS pour les couleurs */
+    .stat-item.stat-total { --stat-color: #6366f1; }
+    .stat-item.stat-dessalement { --stat-color: #3b82f6; }
+    .stat-item.stat-demineralisation { --stat-color: #10b981; }
+    .stat-item.stat-en-cours { --stat-color: #f59e0b; }
+    .stat-item.stat-termines { --stat-color: #059669; }
+    .stat-item.stat-en-retard { --stat-color: #dc2626; }
+    .stat-item.stat-mise-en-service { --stat-color: #8b5cf6; }
+    
+    .filters-section {
+        background: white;
+        padding: 2rem;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    
+    .filters-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: #1f2937;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .filter-groups {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 1.5rem;
+    }
+
+    /* Responsive grid pour les filtres */
+    @media (min-width: 768px) and (max-width: 1199px) {
+        .filter-groups {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (min-width: 1200px) {
+        .filter-groups {
+            grid-template-columns: repeat(4, 1fr);
+        }
+    }
+
+    .filter-group {
+        background: white;
+        border-radius: 16px;
+        padding: 1.5rem;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        transition: all 0.3s ease;
+    }
+
+    .filter-group:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 16px -4px rgba(0, 0, 0, 0.1);
+    }
+    
+    .filter-group-title {
+        font-weight: 600;
+        color: #374151;
+        margin-bottom: 1rem;
+        font-size: 1rem;
+    }
+    
+    .filter-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    
+    .filter-tag {
+        padding: 0.5rem 1rem;
+        background: white;
+        border: 2px solid #e2e8f0;
+        border-radius: 25px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-size: 0.875rem;
+        font-weight: 500;
+        position: relative;
+    }
+    
+    .filter-tag:hover {
+        border-color: #3b82f6;
+        background: #f0f9ff;
+        transform: translateY(-1px);
+    }
+    
+    .filter-tag.active {
+        background: #3b82f6;
+        color: white;
+        border-color: #3b82f6;
+    }
+    
+    .filter-tag .count {
+        background: rgba(0, 0, 0, 0.1);
+        color: #6b7280;
+        padding: 0.125rem 0.5rem;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        margin-left: 0.5rem;
+    }
+    
+    .filter-tag.active .count {
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+    }
+    
+    .search-section {
+        background: white;
+        padding: 2rem;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .search-container {
+        position: relative;
+        width: 100%;
+        max-width: 800px;
+    }
+
+    .search-input {
+        width: 100%;
+        padding: 1rem 1.5rem 1rem 3.5rem;
+        border: 2px solid #e2e8f0;
+        border-radius: 16px;
+        font-size: 1.1rem;
+        transition: all 0.3s ease;
+        background: #f8fafc;
+        box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    }
+
+    .search-input:focus {
+        outline: none;
+        border-color: #3b82f6;
+        background: white;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1), 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        transform: translateY(-1px);
+    }
+
+    .search-icon {
+        position: absolute;
+        left: 1.25rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #6b7280;
+        font-size: 1.25rem;
+        pointer-events: none;
+    }
+
+    .search-input:focus + .search-icon {
+        color: #3b82f6;
+    }
+
+    .clear-filters-container {
+        display: flex;
+        justify-content: center;
+        padding: 1rem 2rem;
+        background: white;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .clear-filters-btn {
+        background: linear-gradient(135deg, #ef4444, #dc2626);
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.1);
+        display: none; /* Hidden by default, shown when filters are active */
+    }
+
+    .clear-filters-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 16px -4px rgba(239, 68, 68, 0.3);
+    }
+
+    .clear-filters-btn.show {
+        display: inline-flex;
+        align-items: center;
+    }
+    
+    .sites-grid {
+        padding: 2rem;
+        background: white;
+    }
+    
+    .sites-header {
+        display: flex;
+        justify-content: between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+    
+    .sites-count {
+        font-size: 1.1rem;
+        color: #6b7280;
+    }
+    
+    .view-controls {
+        display: flex;
+        gap: 0.5rem;
+    }
+    
+    .view-btn {
+        padding: 0.5rem;
+        border: 1px solid #d1d5db;
+        background: white;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    
+    .view-btn:hover {
+        background: #f3f4f6;
+    }
+    
+    .view-btn.active {
+        background: #3b82f6;
+        color: white;
+        border-color: #3b82f6;
+    }
+    
+    .sites-table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+    
+    .sites-table thead {
+        background: #f8fafc;
+    }
+    
+    .sites-table th {
+        padding: 1rem;
+        text-align: left;
+        font-weight: 600;
+        color: #374151;
+        font-size: 0.875rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    
+    .sites-table td {
+        padding: 1rem;
+        border-bottom: 1px solid #f1f5f9;
+        vertical-align: middle;
+    }
+    
+    .sites-table tbody tr {
+        transition: background-color 0.2s ease;
+    }
+    
+    .sites-table tbody tr:hover {
+        background: #f8fafc;
+    }
+    
+    .site-code {
+        font-family: 'Monaco', 'Menlo', monospace;
+        font-weight: 700;
+        color: #3b82f6;
+        font-size: 0.9rem;
+    }
+    
+    .site-name {
+        font-weight: 600;
+        color: #1f2937;
+        margin-bottom: 0.25rem;
+    }
+    
+    .site-location {
+        font-size: 0.875rem;
+        color: #6b7280;
+    }
+    
+    .status-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    
+    .type-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+    
+    .progress-container {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .progress-bar {
+        flex: 1;
+        height: 8px;
+        background: #e2e8f0;
+        border-radius: 4px;
+        overflow: hidden;
+    }
+    
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #10b981, #059669);
+        transition: width 0.3s ease;
+    }
+    
+    .progress-text {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: #374151;
+        min-width: 3rem;
+        text-align: right;
+    }
+    
+    .action-buttons {
+        display: flex;
+        gap: 0.25rem;
+    }
+    
+    .action-btn {
+        padding: 0.375rem;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-size: 0.875rem;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .btn-view { background: #dbeafe; color: #1d4ed8; }
+    .btn-edit { background: #fef3c7; color: #d97706; }
+    .btn-gantt { background: #e0e7ff; color: #3730a3; }
+    
+    .action-btn:hover {
+        transform: scale(1.05);
+    }
+    
+    .no-results {
+        text-align: center;
+        padding: 4rem 2rem;
+        color: #6b7280;
+    }
+    
+    .no-results-icon {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+    
+    /* Status colors */
+    .status-non-lance { background: #f3f4f6; color: #374151; }
+    .status-en-preparation { background: #fef3c7; color: #d97706; }
+    .status-en-execution { background: #dbeafe; color: #1d4ed8; }
+    .status-mise-en-service { background: #e0e7ff; color: #3730a3; }
+    .status-mise-en-eau { background: #d1fae5; color: #065f46; }
+    .status-livre { background: #dcfce7; color: #166534; }
+    .status-receptionne { background: #f0fdf4; color: #14532d; }
+    .status-bloque { background: #fecaca; color: #dc2626; }
+    
+    /* Type colors */
+    .type-dessalement { background: #dbeafe; color: #1d4ed8; }
+    .type-demineralisation { background: #d1fae5; color: #065f46; }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+        .sites-container {
+            padding: 0.5rem 0;
+        }
+        
+        .content-wrapper {
+            margin: 0.5rem;
+            border-radius: 16px;
+        }
+        
+        .header-section {
+            padding: 1.5rem;
+        }
+        
+        .header-title {
+            font-size: 1.5rem;
+        }
+        
+        .stats-bar {
+            padding: 1rem;
+        }
+        
+        .filters-section {
+            padding: 1rem;
+        }
+        
+        .filter-groups {
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+        
+        .sites-grid {
+            padding: 1rem;
+        }
+        
+        .sites-table {
+            font-size: 0.875rem;
+        }
+        
+        .sites-table th,
+        .sites-table td {
+            padding: 0.75rem 0.5rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sites-container">
+    <div class="content-wrapper">
+        <!-- Header -->
+        <div class="header-section">
+            <h1 class="header-title">
+                <i class="fas fa-map-marker-alt me-3"></i>
+                Gestion Complète des Sites
+            </h1>
+            <p class="header-subtitle">
+                Schiele Maroc - Vue d'ensemble des stations de dessalement et déminéralisation
+            </p>
+        </div>
+        
+        <!-- Statistics Bar -->
+        <div class="stats-bar">
+            <div class="stat-item stat-total">
+                <div class="stat-number">{{ stats.total }}</div>
+                <div class="stat-label">Total Sites</div>
+            </div>
+            <div class="stat-item stat-dessalement">
+                <div class="stat-number">{{ stats.dessalement }}</div>
+                <div class="stat-label">Dessalement</div>
+            </div>
+            <div class="stat-item stat-demineralisation">
+                <div class="stat-number">{{ stats.demineralisation }}</div>
+                <div class="stat-label">Déminéralisation</div>
+            </div>
+            <div class="stat-item stat-en-cours">
+                <div class="stat-number">{{ stats.en_cours }}</div>
+                <div class="stat-label">En Cours</div>
+            </div>
+            <div class="stat-item stat-termines">
+                <div class="stat-number">{{ stats.termines }}</div>
+                <div class="stat-label">Terminés</div>
+            </div>
+            <div class="stat-item stat-en-retard">
+                <div class="stat-number">{{ stats.en_retard }}</div>
+                <div class="stat-label">En Retard</div>
+            </div>
+            <div class="stat-item stat-mise-en-service">
+                <div class="stat-number">{{ stats.mise_en_service }}</div>
+                <div class="stat-label">Mise en Service</div>
+            </div>
+        </div>
+
+        <!-- Filters Section -->
+        <div class="filters-section">
+            <div class="filters-title">
+                <i class="fas fa-filter"></i>
+                Filtres Rapides
+            </div>
+
+            <div class="filter-groups">
+                <!-- Régions Filter -->
+                <div class="filter-group">
+                    <div class="filter-group-title">
+                        <i class="fas fa-map me-2"></i>Régions
+                    </div>
+                    <div class="filter-tags" id="region-filters">
+                        <div class="filter-tag active" data-filter="region" data-value="">
+                            Toutes <span class="count">{{ stats.total }}</span>
+                        </div>
+                        {% for region in regions %}
+                        <div class="filter-tag" data-filter="region" data-value="{{ region.name }}">
+                            {{ region.name }} <span class="count">{{ region.count }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Provinces Filter -->
+                <div class="filter-group">
+                    <div class="filter-group-title">
+                        <i class="fas fa-map-pin me-2"></i>Provinces
+                    </div>
+                    <div class="filter-tags" id="province-filters">
+                        <div class="filter-tag active" data-filter="province" data-value="">
+                            Toutes <span class="count">{{ stats.total }}</span>
+                        </div>
+                        {% for province in provinces %}
+                        <div class="filter-tag" data-filter="province" data-value="{{ province.name }}">
+                            {{ province.name }} <span class="count">{{ province.count }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Status Filter -->
+                <div class="filter-group">
+                    <div class="filter-group-title">
+                        <i class="fas fa-tasks me-2"></i>Statuts
+                    </div>
+                    <div class="filter-tags" id="status-filters">
+                        <div class="filter-tag active" data-filter="statut" data-value="">
+                            Tous <span class="count">{{ stats.total }}</span>
+                        </div>
+                        {% for statut in statuts %}
+                        <div class="filter-tag" data-filter="statut" data-value="{{ statut.key }}">
+                            {{ statut.label }} <span class="count">{{ statut.count }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Type Filter -->
+                <div class="filter-group">
+                    <div class="filter-group-title">
+                        <i class="fas fa-industry me-2"></i>Types de Traitement
+                    </div>
+                    <div class="filter-tags" id="type-filters">
+                        <div class="filter-tag active" data-filter="type" data-value="">
+                            Tous <span class="count">{{ stats.total }}</span>
+                        </div>
+                        <div class="filter-tag" data-filter="type" data-value="dessalement">
+                            Dessalement <span class="count">{{ stats.dessalement }}</span>
+                        </div>
+                        <div class="filter-tag" data-filter="type" data-value="demineralisation">
+                            Déminéralisation <span class="count">{{ stats.demineralisation }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Clear Filters Button -->
+            <div class="clear-filters-container">
+                <button class="clear-filters-btn" id="clear-filters" onclick="clearAllFilters()">
+                    <i class="fas fa-times-circle me-2"></i>
+                    Effacer tous les filtres
+                </button>
+            </div>
+        </div>
+
+        <!-- Search Section -->
+        <div class="search-section">
+            <div class="search-container">
+                <input type="text"
+                       class="search-input"
+                       id="search-input"
+                       placeholder="Rechercher par code, nom, région, province...">
+                <i class="fas fa-search search-icon"></i>
+            </div>
+        </div>
+
+        <!-- Sites Grid -->
+        <div class="sites-grid">
+            <div class="sites-header">
+                <div class="sites-count">
+                    <span id="filtered-count">{{ sites|length }}</span> site(s) affiché(s) sur {{ stats.total }}
+                </div>
+                <div class="view-controls">
+                    <button class="view-btn active" data-view="table" title="Vue tableau">
+                        <i class="fas fa-table"></i>
+                    </button>
+                    <button class="view-btn" data-view="cards" title="Vue cartes">
+                        <i class="fas fa-th-large"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sites Table -->
+            <div id="table-view">
+                <table class="sites-table">
+                    <thead>
+                        <tr>
+                            <th>Code Site</th>
+                            <th>Nom & Localisation</th>
+                            <th>Type</th>
+                            <th>Capacité</th>
+                            <th>Statut</th>
+                            <th>Avancement</th>
+                            <th>Responsable</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sites-tbody">
+                        {% for site in sites %}
+                        <tr class="site-row"
+                            data-region="{{ site.region }}"
+                            data-province="{{ site.province }}"
+                            data-statut="{{ site.statut }}"
+                            data-type="{{ site.type_de_traitement }}"
+                            data-search="{{ site.code_station|lower }} {{ site.libelle|lower }} {{ site.region|lower }} {{ site.province|lower }}">
+                            <td>
+                                <div class="site-code">{{ site.code_station }}</div>
+                            </td>
+                            <td>
+                                <div class="site-name">{{ site.libelle|truncatechars:40 }}</div>
+                                <div class="site-location">{{ site.region }} - {{ site.province }}</div>
+                            </td>
+                            <td>
+                                <span class="type-badge type-{{ site.type_de_traitement }}">
+                                    {{ site.get_type_de_traitement_display }}
+                                </span>
+                            </td>
+                            <td>
+                                <strong>{{ site.capacite_en_lps|floatformat:1 }}</strong> L/s
+                            </td>
+                            <td>
+                                <span class="status-badge status-{{ site.statut }}">
+                                    {{ site.get_statut_display }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="progress-container">
+                                    <div class="progress-bar">
+                                        <div class="progress-fill" style="width: {{ site.avancement }}%"></div>
+                                    </div>
+                                    <div class="progress-text">{{ site.avancement }}%</div>
+                                </div>
+                            </td>
+                            <td>
+                                {% if site.responsable_site %}
+                                    {{ site.responsable_site.get_full_name|default:site.responsable_site.username|truncatechars:20 }}
+                                {% else %}
+                                    <span class="text-muted">Non assigné</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="action-buttons">
+                                    <a href="{% url 'sites:detail_complete' site.pk %}" class="action-btn btn-gantt" title="Vue Gantt">
+                                        <i class="fas fa-chart-gantt"></i>
+                                    </a>
+                                    <a href="{% url 'sites:detail' site.pk %}" class="action-btn btn-view" title="Voir">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <a href="{% url 'sites:edit' site.pk %}" class="action-btn btn-edit" title="Modifier">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="8">
+                                <div class="no-results">
+                                    <div class="no-results-icon">
+                                        <i class="fas fa-search"></i>
+                                    </div>
+                                    <h3>Aucun site trouvé</h3>
+                                    <p>Aucun site ne correspond aux critères de recherche.</p>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- No Results Message -->
+            <div id="no-results" class="no-results" style="display: none;">
+                <div class="no-results-icon">
+                    <i class="fas fa-search"></i>
+                </div>
+                <h3>Aucun site trouvé</h3>
+                <p>Aucun site ne correspond aux filtres sélectionnés.</p>
+                <button class="btn btn-primary" onclick="clearAllFilters()">
+                    <i class="fas fa-times me-2"></i>Effacer tous les filtres
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Variables globales
+    let currentFilters = {
+        region: '',
+        province: '',
+        statut: '',
+        type: '',
+        search: ''
+    };
+
+    // Fonction pour vérifier si des filtres sont actifs
+    function checkActiveFilters() {
+        const hasActiveFilters = currentFilters.region || currentFilters.province ||
+                                currentFilters.statut || currentFilters.type || currentFilters.search;
+
+        const clearBtn = document.getElementById('clear-filters');
+        if (hasActiveFilters) {
+            clearBtn.classList.add('show');
+        } else {
+            clearBtn.classList.remove('show');
+        }
+    }
+
+    // Initialisation
+    initializeFilters();
+    initializeSearch();
+
+    function initializeFilters() {
+        // Gestionnaires d'événements pour les filtres
+        document.querySelectorAll('.filter-tag').forEach(tag => {
+            tag.addEventListener('click', function() {
+                const filterType = this.dataset.filter;
+                const filterValue = this.dataset.value;
+
+                // Mettre à jour le filtre actif
+                updateActiveFilter(filterType, filterValue, this);
+
+                // Appliquer les filtres
+                applyFilters();
+
+                // Vérifier les filtres actifs
+                checkActiveFilters();
+            });
+        });
+    }
+
+    function initializeSearch() {
+        const searchInput = document.getElementById('search-input');
+        searchInput.addEventListener('input', function() {
+            currentFilters.search = this.value.toLowerCase();
+            applyFilters();
+            checkActiveFilters();
+        });
+    }
+
+    function updateActiveFilter(filterType, filterValue, clickedElement) {
+        // Retirer la classe active de tous les éléments du même groupe
+        const filterGroup = clickedElement.closest('.filter-tags');
+        filterGroup.querySelectorAll('.filter-tag').forEach(tag => {
+            tag.classList.remove('active');
+        });
+
+        // Ajouter la classe active à l'élément cliqué
+        clickedElement.classList.add('active');
+
+        // Mettre à jour le filtre courant
+        currentFilters[filterType] = filterValue;
+    }
+
+    function applyFilters() {
+        const rows = document.querySelectorAll('.site-row');
+        let visibleCount = 0;
+
+        rows.forEach(row => {
+            let isVisible = true;
+
+            // Vérifier chaque filtre
+            if (currentFilters.region && row.dataset.region !== currentFilters.region) {
+                isVisible = false;
+            }
+
+            if (currentFilters.province && row.dataset.province !== currentFilters.province) {
+                isVisible = false;
+            }
+
+            if (currentFilters.statut && row.dataset.statut !== currentFilters.statut) {
+                isVisible = false;
+            }
+
+            if (currentFilters.type && row.dataset.type !== currentFilters.type) {
+                isVisible = false;
+            }
+
+            // Vérifier la recherche textuelle
+            if (currentFilters.search && !row.dataset.search.includes(currentFilters.search)) {
+                isVisible = false;
+            }
+
+            // Afficher/masquer la ligne
+            if (isVisible) {
+                row.style.display = '';
+                visibleCount++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+
+        // Mettre à jour le compteur
+        document.getElementById('filtered-count').textContent = visibleCount;
+
+        // Afficher/masquer le message "aucun résultat"
+        const noResultsDiv = document.getElementById('no-results');
+        const tableView = document.getElementById('table-view');
+
+        if (visibleCount === 0) {
+            tableView.style.display = 'none';
+            noResultsDiv.style.display = 'block';
+        } else {
+            tableView.style.display = 'block';
+            noResultsDiv.style.display = 'none';
+        }
+    }
+
+    // Fonction pour effacer tous les filtres
+    window.clearAllFilters = function() {
+        // Réinitialiser les filtres
+        currentFilters = {
+            region: '',
+            province: '',
+            statut: '',
+            type: '',
+            search: ''
+        };
+
+        // Réinitialiser l'interface
+        document.querySelectorAll('.filter-tag').forEach(tag => {
+            tag.classList.remove('active');
+        });
+
+        // Activer les filtres "Tous"
+        document.querySelectorAll('.filter-tag[data-value=""]').forEach(tag => {
+            tag.classList.add('active');
+        });
+
+        // Vider la recherche
+        document.getElementById('search-input').value = '';
+
+        // Réappliquer les filtres
+        applyFilters();
+    };
+
+    // Gestionnaire pour les vues (table/cards)
+    document.querySelectorAll('.view-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const viewType = this.dataset.view;
+
+            // Mettre à jour les boutons actifs
+            document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+
+            // Pour l'instant, seule la vue tableau est implémentée
+            if (viewType === 'table') {
+                document.getElementById('table-view').style.display = 'block';
+            }
+            // TODO: Implémenter la vue cartes si nécessaire
+        });
+    });
+
+    // Fonction pour effacer tous les filtres
+    window.clearAllFilters = function() {
+        // Réinitialiser les filtres
+        currentFilters = {
+            region: '',
+            province: '',
+            statut: '',
+            type: '',
+            search: ''
+        };
+
+        // Réactiver tous les tags "Tous/Toutes"
+        document.querySelectorAll('.filter-tag').forEach(tag => {
+            tag.classList.remove('active');
+        });
+
+        document.querySelectorAll('.filter-tag[data-value=""]').forEach(tag => {
+            tag.classList.add('active');
+        });
+
+        // Vider la barre de recherche
+        document.getElementById('search-input').value = '';
+
+        // Réappliquer les filtres (tout afficher)
+        applyFilters();
+
+        // Masquer le bouton d'effacement
+        document.getElementById('clear-filters').classList.remove('show');
+    };
+
+
+
+
+    // Animation des barres de progression
+    setTimeout(() => {
+        document.querySelectorAll('.progress-fill').forEach(fill => {
+            const width = fill.style.width;
+            fill.style.width = '0%';
+            setTimeout(() => {
+                fill.style.width = width;
+            }, 100);
+        });
+    }, 500);
+});
+</script>
+{% endblock %}

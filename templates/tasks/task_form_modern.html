@@ -1,0 +1,945 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} - Schiele Maroc{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Variables CSS pour la cohérence */
+    :root {
+        --primary-color: #3b82f6;
+        --secondary-color: #64748b;
+        --success-color: #10b981;
+        --warning-color: #f59e0b;
+        --danger-color: #ef4444;
+        --bg-primary: #f8fafc;
+        --bg-secondary: #ffffff;
+        --border-color: #e2e8f0;
+        --text-primary: #1e293b;
+        --text-secondary: #64748b;
+        --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        --radius-sm: 6px;
+        --radius-md: 8px;
+        --radius-lg: 12px;
+    }
+
+    /* Layout principal */
+    .form-container {
+        background: var(--bg-primary);
+        min-height: calc(100vh - 120px);
+        padding: 2rem;
+        margin: 1rem;
+        border-radius: var(--radius-lg);
+    }
+
+    .form-card {
+        max-width: 800px;
+        margin: 0 auto;
+        background: var(--bg-secondary);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-lg);
+        border: 1px solid var(--border-color);
+        overflow: hidden;
+    }
+
+    .form-header {
+        background: linear-gradient(135deg, var(--primary-color), #2563eb);
+        color: white;
+        padding: 2rem;
+        text-align: center;
+    }
+
+    .form-title {
+        font-size: 1.875rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+    }
+
+    .form-subtitle {
+        opacity: 0.9;
+        font-size: 1rem;
+    }
+
+    .form-body {
+        padding: 2rem;
+    }
+
+    /* Formulaire en grille */
+    .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-group.full-width {
+        grid-column: 1 / -1;
+    }
+
+    .form-label {
+        display: block;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 0.5rem;
+        font-size: 0.875rem;
+    }
+
+    .form-label.required::after {
+        content: ' *';
+        color: var(--danger-color);
+    }
+
+    .form-input, .form-select, .form-textarea {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        border: 2px solid var(--border-color);
+        border-radius: var(--radius-md);
+        font-size: 0.875rem;
+        transition: all 0.2s ease;
+        background: var(--bg-secondary);
+        color: var(--text-primary);
+    }
+
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+        outline: none;
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .form-textarea {
+        min-height: 120px;
+        resize: vertical;
+    }
+
+    .form-help {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        margin-top: 0.25rem;
+    }
+
+    .form-error {
+        font-size: 0.75rem;
+        color: var(--danger-color);
+        margin-top: 0.25rem;
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    .form-input.error, .form-select.error, .form-textarea.error {
+        border-color: var(--danger-color);
+        box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+    }
+
+    /* Groupes de champs spéciaux */
+    .priority-group {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.5rem;
+    }
+
+    .priority-option {
+        position: relative;
+    }
+
+    .priority-radio {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .priority-label {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.75rem;
+        border: 2px solid var(--border-color);
+        border-radius: var(--radius-md);
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-size: 0.875rem;
+        font-weight: 500;
+        text-align: center;
+    }
+
+    .priority-radio:checked + .priority-label {
+        border-color: var(--primary-color);
+        background: var(--primary-color);
+        color: white;
+    }
+
+    .priority-label.critique {
+        border-color: var(--danger-color);
+    }
+
+    .priority-radio:checked + .priority-label.critique {
+        background: var(--danger-color);
+    }
+
+    .priority-label.haute {
+        border-color: #ea580c;
+    }
+
+    .priority-radio:checked + .priority-label.haute {
+        background: #ea580c;
+    }
+
+    .priority-label.basse {
+        border-color: var(--success-color);
+    }
+
+    .priority-radio:checked + .priority-label.basse {
+        background: var(--success-color);
+    }
+
+    /* Statut avec icônes */
+    .status-group {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        gap: 0.5rem;
+    }
+
+    .status-option {
+        position: relative;
+    }
+
+    .status-radio {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .status-label {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 1rem 0.5rem;
+        border: 2px solid var(--border-color);
+        border-radius: var(--radius-md);
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-size: 0.75rem;
+        font-weight: 500;
+        text-align: center;
+    }
+
+    .status-radio:checked + .status-label {
+        border-color: var(--primary-color);
+        background: var(--primary-color);
+        color: white;
+    }
+
+    .status-icon {
+        font-size: 1.25rem;
+    }
+
+    /* Boutons d'action */
+    .form-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 2rem;
+        border-top: 1px solid var(--border-color);
+        gap: 1rem;
+    }
+
+    .btn {
+        padding: 0.75rem 1.5rem;
+        border-radius: var(--radius-md);
+        font-size: 0.875rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        text-decoration: none;
+        border: none;
+    }
+
+    .btn-primary {
+        background: var(--primary-color);
+        color: white;
+    }
+
+    .btn-primary:hover {
+        background: #2563eb;
+        transform: translateY(-1px);
+        box-shadow: var(--shadow-md);
+    }
+
+    .btn-secondary {
+        background: var(--bg-secondary);
+        color: var(--text-primary);
+        border: 2px solid var(--border-color);
+    }
+
+    .btn-secondary:hover {
+        background: var(--bg-primary);
+        border-color: var(--primary-color);
+        transform: translateY(-1px);
+        box-shadow: var(--shadow-md);
+    }
+
+    .btn-danger {
+        background: var(--danger-color);
+        color: white;
+    }
+
+    .btn-danger:hover {
+        background: #dc2626;
+        transform: translateY(-1px);
+        box-shadow: var(--shadow-md);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .form-container {
+            padding: 1rem;
+            margin: 0.5rem;
+        }
+        
+        .form-card {
+            margin: 0;
+        }
+        
+        .form-header, .form-body {
+            padding: 1.5rem;
+        }
+        
+        .form-grid {
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+        
+        .priority-group {
+            grid-template-columns: 1fr 1fr;
+        }
+        
+        .status-group {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        
+        .form-actions {
+            flex-direction: column-reverse;
+            align-items: stretch;
+        }
+    }
+
+    /* Animations */
+    .form-card {
+        animation: slideUp 0.5s ease-out;
+    }
+
+    @keyframes slideUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* États de chargement */
+    .btn.loading {
+        opacity: 0.7;
+        pointer-events: none;
+    }
+
+    .btn.loading::after {
+        content: '';
+        width: 16px;
+        height: 16px;
+        border: 2px solid transparent;
+        border-top: 2px solid currentColor;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-left: 0.5rem;
+    }
+
+    @keyframes spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <div class="form-card">
+        <!-- En-tête du formulaire -->
+        <div class="form-header">
+            <h1 class="form-title">
+                <i class="fas fa-{{ task.pk|yesno:'edit,plus' }}"></i>
+                {{ title }}
+            </h1>
+            <p class="form-subtitle">{{ subtitle|default:"Remplissez les informations de la tâche" }}</p>
+        </div>
+
+        <!-- Corps du formulaire -->
+        <div class="form-body">
+            <form method="post" id="task-form">
+                {% csrf_token %}
+
+                <!-- Informations principales -->
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label for="{{ form.titre.id_for_label }}" class="form-label required">
+                            <i class="fas fa-heading mr-1"></i>
+                            Titre de la tâche
+                        </label>
+                        {{ form.titre }}
+                        {% if form.titre.errors %}
+                            <div class="form-error">
+                                <i class="fas fa-exclamation-circle"></i>
+                                {{ form.titre.errors.0 }}
+                            </div>
+                        {% endif %}
+                        <div class="form-help">Donnez un titre clair et descriptif à votre tâche</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.site.id_for_label }}" class="form-label required">
+                            <i class="fas fa-map-marker-alt mr-1"></i>
+                            Site
+                        </label>
+                        {{ form.site }}
+                        {% if form.site.errors %}
+                            <div class="form-error">
+                                <i class="fas fa-exclamation-circle"></i>
+                                {{ form.site.errors.0 }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.categorie.id_for_label }}" class="form-label">
+                            <i class="fas fa-tag mr-1"></i>
+                            Catégorie
+                        </label>
+                        {{ form.categorie }}
+                        {% if form.categorie.errors %}
+                            <div class="form-error">
+                                <i class="fas fa-exclamation-circle"></i>
+                                {{ form.categorie.errors.0 }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="{{ form.description.id_for_label }}" class="form-label">
+                            <i class="fas fa-align-left mr-1"></i>
+                            Description
+                        </label>
+                        {{ form.description }}
+                        {% if form.description.errors %}
+                            <div class="form-error">
+                                <i class="fas fa-exclamation-circle"></i>
+                                {{ form.description.errors.0 }}
+                            </div>
+                        {% endif %}
+                        <div class="form-help">Décrivez en détail ce qui doit être fait</div>
+                    </div>
+                </div>
+
+                <!-- Priorité -->
+                <div class="form-group">
+                    <label class="form-label">
+                        <i class="fas fa-exclamation-triangle mr-1"></i>
+                        Priorité
+                    </label>
+                    <div class="priority-group">
+                        <div class="priority-option">
+                            <input type="radio" name="priorite" value="basse" id="priority-basse" class="priority-radio" {% if form.priorite.value == 'basse' %}checked{% endif %}>
+                            <label for="priority-basse" class="priority-label basse">Basse</label>
+                        </div>
+                        <div class="priority-option">
+                            <input type="radio" name="priorite" value="normale" id="priority-normale" class="priority-radio" {% if form.priorite.value == 'normale' or not form.priorite.value %}checked{% endif %}>
+                            <label for="priority-normale" class="priority-label">Normale</label>
+                        </div>
+                        <div class="priority-option">
+                            <input type="radio" name="priorite" value="haute" id="priority-haute" class="priority-radio" {% if form.priorite.value == 'haute' %}checked{% endif %}>
+                            <label for="priority-haute" class="priority-label haute">Haute</label>
+                        </div>
+                        <div class="priority-option">
+                            <input type="radio" name="priorite" value="critique" id="priority-critique" class="priority-radio" {% if form.priorite.value == 'critique' %}checked{% endif %}>
+                            <label for="priority-critique" class="priority-label critique">Critique</label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Statut -->
+                <div class="form-group">
+                    <label class="form-label">
+                        <i class="fas fa-tasks mr-1"></i>
+                        Statut
+                    </label>
+                    <div class="status-group">
+                        <div class="status-option">
+                            <input type="radio" name="statut" value="a_faire" id="status-a_faire" class="status-radio" {% if form.statut.value == 'a_faire' or not form.statut.value %}checked{% endif %}>
+                            <label for="status-a_faire" class="status-label">
+                                <i class="fas fa-inbox status-icon"></i>
+                                À faire
+                            </label>
+                        </div>
+                        <div class="status-option">
+                            <input type="radio" name="statut" value="en_cours" id="status-en_cours" class="status-radio" {% if form.statut.value == 'en_cours' %}checked{% endif %}>
+                            <label for="status-en_cours" class="status-label">
+                                <i class="fas fa-play status-icon"></i>
+                                En cours
+                            </label>
+                        </div>
+                        <div class="status-option">
+                            <input type="radio" name="statut" value="en_attente" id="status-en_attente" class="status-radio" {% if form.statut.value == 'en_attente' %}checked{% endif %}>
+                            <label for="status-en_attente" class="status-label">
+                                <i class="fas fa-pause status-icon"></i>
+                                En attente
+                            </label>
+                        </div>
+                        <div class="status-option">
+                            <input type="radio" name="statut" value="en_revision" id="status-en_revision" class="status-radio" {% if form.statut.value == 'en_revision' %}checked{% endif %}>
+                            <label for="status-en_revision" class="status-label">
+                                <i class="fas fa-eye status-icon"></i>
+                                En révision
+                            </label>
+                        </div>
+                        <div class="status-option">
+                            <input type="radio" name="statut" value="terminee" id="status-terminee" class="status-radio" {% if form.statut.value == 'terminee' %}checked{% endif %}>
+                            <label for="status-terminee" class="status-label">
+                                <i class="fas fa-check status-icon"></i>
+                                Terminée
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Assignation et dates -->
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="{{ form.assignee.id_for_label }}" class="form-label">
+                            <i class="fas fa-user mr-1"></i>
+                            Assigné à
+                        </label>
+                        {{ form.assignee }}
+                        {% if form.assignee.errors %}
+                            <div class="form-error">
+                                <i class="fas fa-exclamation-circle"></i>
+                                {{ form.assignee.errors.0 }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.date_echeance.id_for_label }}" class="form-label">
+                            <i class="fas fa-calendar mr-1"></i>
+                            Date d'échéance
+                        </label>
+                        {{ form.date_echeance }}
+                        {% if form.date_echeance.errors %}
+                            <div class="form-error">
+                                <i class="fas fa-exclamation-circle"></i>
+                                {{ form.date_echeance.errors.0 }}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="form-actions">
+                    <div>
+                        <a href="{% url 'tasks:dashboard' %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i>
+                            Retour
+                        </a>
+                    </div>
+                    <div style="display: flex; gap: 1rem;">
+                        {% if task.pk %}
+                        <a href="{% url 'tasks:delete' task.pk %}" class="btn btn-danger" onclick="return confirm('Êtes-vous sûr de vouloir supprimer cette tâche ?')">
+                            <i class="fas fa-trash"></i>
+                            Supprimer
+                        </a>
+                        {% endif %}
+                        <button type="submit" class="btn btn-primary" id="submit-btn">
+                            <i class="fas fa-save"></i>
+                            {{ task.pk|yesno:"Mettre à jour,Créer la tâche" }}
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Initialisation du formulaire
+document.addEventListener('DOMContentLoaded', function() {
+    initTaskForm();
+    initFormValidation();
+    initFormEnhancements();
+});
+
+// Initialiser le formulaire de tâche
+function initTaskForm() {
+    const form = document.getElementById('task-form');
+    const submitBtn = document.getElementById('submit-btn');
+
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            if (!validateForm()) {
+                e.preventDefault();
+                return false;
+            }
+
+            // Afficher l'état de chargement
+            submitBtn.classList.add('loading');
+            submitBtn.disabled = true;
+        });
+    }
+
+    // Initialiser les champs de date
+    initDateFields();
+
+    // Initialiser la sélection de site
+    initSiteSelection();
+}
+
+// Initialiser la validation du formulaire
+function initFormValidation() {
+    const requiredFields = document.querySelectorAll('input[required], select[required], textarea[required]');
+
+    requiredFields.forEach(field => {
+        field.addEventListener('blur', function() {
+            validateField(this);
+        });
+
+        field.addEventListener('input', function() {
+            if (this.classList.contains('error')) {
+                validateField(this);
+            }
+        });
+    });
+}
+
+// Valider un champ individuel
+function validateField(field) {
+    const errorElement = field.parentNode.querySelector('.form-error');
+
+    if (field.hasAttribute('required') && !field.value.trim()) {
+        field.classList.add('error');
+        if (!errorElement) {
+            showFieldError(field, 'Ce champ est obligatoire');
+        }
+        return false;
+    } else {
+        field.classList.remove('error');
+        if (errorElement && !errorElement.textContent.includes('exclamation-circle')) {
+            errorElement.remove();
+        }
+        return true;
+    }
+}
+
+// Afficher une erreur de champ
+function showFieldError(field, message) {
+    const errorDiv = document.createElement('div');
+    errorDiv.className = 'form-error';
+    errorDiv.innerHTML = `
+        <i class="fas fa-exclamation-circle"></i>
+        ${message}
+    `;
+    field.parentNode.appendChild(errorDiv);
+}
+
+// Valider tout le formulaire
+function validateForm() {
+    const requiredFields = document.querySelectorAll('input[required], select[required], textarea[required]');
+    let isValid = true;
+
+    requiredFields.forEach(field => {
+        if (!validateField(field)) {
+            isValid = false;
+        }
+    });
+
+    // Validation spécifique pour le titre
+    const titreField = document.querySelector('input[name="titre"]');
+    if (titreField && titreField.value.trim().length < 3) {
+        titreField.classList.add('error');
+        showFieldError(titreField, 'Le titre doit contenir au moins 3 caractères');
+        isValid = false;
+    }
+
+    // Validation de la date d'échéance
+    const dateField = document.querySelector('input[name="date_echeance"]');
+    if (dateField && dateField.value) {
+        const selectedDate = new Date(dateField.value);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        if (selectedDate < today) {
+            dateField.classList.add('error');
+            showFieldError(dateField, 'La date d\'échéance ne peut pas être dans le passé');
+            isValid = false;
+        }
+    }
+
+    if (!isValid) {
+        showNotification('Veuillez corriger les erreurs dans le formulaire', 'error');
+
+        // Faire défiler vers la première erreur
+        const firstError = document.querySelector('.form-input.error, .form-select.error, .form-textarea.error');
+        if (firstError) {
+            firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            firstError.focus();
+        }
+    }
+
+    return isValid;
+}
+
+// Initialiser les améliorations du formulaire
+function initFormEnhancements() {
+    // Auto-resize pour les textarea
+    const textareas = document.querySelectorAll('.form-textarea');
+    textareas.forEach(textarea => {
+        textarea.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = this.scrollHeight + 'px';
+        });
+    });
+
+    // Compteur de caractères pour le titre
+    const titreField = document.querySelector('input[name="titre"]');
+    if (titreField) {
+        const maxLength = 200;
+        const counter = document.createElement('div');
+        counter.className = 'form-help';
+        counter.style.textAlign = 'right';
+
+        titreField.addEventListener('input', function() {
+            const remaining = maxLength - this.value.length;
+            counter.textContent = `${remaining} caractères restants`;
+            counter.style.color = remaining < 20 ? 'var(--danger-color)' : 'var(--text-secondary)';
+        });
+
+        titreField.parentNode.appendChild(counter);
+        titreField.dispatchEvent(new Event('input'));
+    }
+
+    // Suggestions automatiques pour les catégories
+    initCategoryAutocomplete();
+}
+
+// Initialiser les champs de date
+function initDateFields() {
+    const dateFields = document.querySelectorAll('input[type="date"]');
+
+    dateFields.forEach(field => {
+        // Définir la date minimale à aujourd'hui
+        const today = new Date().toISOString().split('T')[0];
+        field.setAttribute('min', today);
+
+        // Ajouter des raccourcis de date
+        const shortcuts = document.createElement('div');
+        shortcuts.className = 'date-shortcuts';
+        shortcuts.style.cssText = `
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+            flex-wrap: wrap;
+        `;
+
+        const shortcutButtons = [
+            { label: 'Aujourd\'hui', days: 0 },
+            { label: 'Demain', days: 1 },
+            { label: 'Dans 1 semaine', days: 7 },
+            { label: 'Dans 1 mois', days: 30 }
+        ];
+
+        shortcutButtons.forEach(shortcut => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = shortcut.label;
+            btn.className = 'btn-shortcut';
+            btn.style.cssText = `
+                padding: 0.25rem 0.5rem;
+                font-size: 0.75rem;
+                border: 1px solid var(--border-color);
+                background: var(--bg-secondary);
+                border-radius: var(--radius-sm);
+                cursor: pointer;
+                transition: all 0.2s ease;
+            `;
+
+            btn.addEventListener('click', function() {
+                const date = new Date();
+                date.setDate(date.getDate() + shortcut.days);
+                field.value = date.toISOString().split('T')[0];
+                field.dispatchEvent(new Event('change'));
+            });
+
+            btn.addEventListener('mouseenter', function() {
+                this.style.borderColor = 'var(--primary-color)';
+                this.style.background = 'var(--bg-primary)';
+            });
+
+            btn.addEventListener('mouseleave', function() {
+                this.style.borderColor = 'var(--border-color)';
+                this.style.background = 'var(--bg-secondary)';
+            });
+
+            shortcuts.appendChild(btn);
+        });
+
+        field.parentNode.appendChild(shortcuts);
+    });
+}
+
+// Initialiser la sélection de site
+function initSiteSelection() {
+    const siteSelect = document.querySelector('select[name="site"]');
+    if (siteSelect) {
+        siteSelect.addEventListener('change', function() {
+            if (this.value) {
+                // Ici vous pouvez ajouter une logique pour charger des informations spécifiques au site
+                console.log('Site sélectionné:', this.value);
+            }
+        });
+    }
+}
+
+// Initialiser l'autocomplétion des catégories
+function initCategoryAutocomplete() {
+    const categorySelect = document.querySelector('select[name="categorie"]');
+    if (categorySelect) {
+        // Ici vous pouvez ajouter une logique d'autocomplétion
+        console.log('Catégorie initialisée');
+    }
+}
+
+// Notification toast
+function showNotification(message, type = 'info') {
+    const notification = document.createElement('div');
+    notification.className = `fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg max-w-sm transform translate-x-full transition-all duration-300 ${
+        type === 'error' ? 'bg-red-500 text-white' :
+        type === 'success' ? 'bg-green-500 text-white' :
+        type === 'warning' ? 'bg-yellow-500 text-white' :
+        'bg-blue-500 text-white'
+    }`;
+
+    const icon = type === 'error' ? 'exclamation-triangle' :
+                type === 'success' ? 'check-circle' :
+                type === 'warning' ? 'exclamation-circle' :
+                'info-circle';
+
+    notification.innerHTML = `
+        <div class="flex items-center">
+            <i class="fas fa-${icon} mr-3"></i>
+            <span>${message}</span>
+            <button class="ml-3 text-white hover:text-gray-200" onclick="this.parentElement.parentElement.remove()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    `;
+
+    document.body.appendChild(notification);
+
+    setTimeout(() => notification.classList.remove('translate-x-full'), 10);
+    setTimeout(() => {
+        notification.classList.add('translate-x-full');
+        setTimeout(() => notification.remove(), 300);
+    }, 5000);
+}
+
+// Raccourcis clavier
+document.addEventListener('keydown', function(e) {
+    // Ctrl+S pour sauvegarder
+    if (e.ctrlKey && e.key === 's') {
+        e.preventDefault();
+        const submitBtn = document.getElementById('submit-btn');
+        if (submitBtn) {
+            submitBtn.click();
+        }
+    }
+
+    // Échap pour annuler
+    if (e.key === 'Escape') {
+        const cancelBtn = document.querySelector('.btn-secondary');
+        if (cancelBtn && confirm('Êtes-vous sûr de vouloir annuler ? Les modifications non sauvegardées seront perdues.')) {
+            window.location.href = cancelBtn.href;
+        }
+    }
+});
+
+// Sauvegarder automatiquement en brouillon (optionnel)
+let autoSaveTimeout;
+function initAutoSave() {
+    const form = document.getElementById('task-form');
+    if (form) {
+        const inputs = form.querySelectorAll('input, select, textarea');
+
+        inputs.forEach(input => {
+            input.addEventListener('input', function() {
+                clearTimeout(autoSaveTimeout);
+                autoSaveTimeout = setTimeout(() => {
+                    saveDraft();
+                }, 2000); // Sauvegarder après 2 secondes d'inactivité
+            });
+        });
+    }
+}
+
+function saveDraft() {
+    const formData = new FormData(document.getElementById('task-form'));
+    const draftData = {};
+
+    for (let [key, value] of formData.entries()) {
+        draftData[key] = value;
+    }
+
+    localStorage.setItem('task_draft', JSON.stringify(draftData));
+    console.log('Brouillon sauvegardé');
+}
+
+// Charger le brouillon au chargement de la page
+function loadDraft() {
+    const draft = localStorage.getItem('task_draft');
+    if (draft && confirm('Un brouillon a été trouvé. Voulez-vous le charger ?')) {
+        const draftData = JSON.parse(draft);
+
+        Object.keys(draftData).forEach(key => {
+            const field = document.querySelector(`[name="${key}"]`);
+            if (field) {
+                field.value = draftData[key];
+                if (field.type === 'radio') {
+                    field.checked = field.value === draftData[key];
+                }
+            }
+        });
+
+        localStorage.removeItem('task_draft');
+    }
+}
+
+// Initialiser la sauvegarde automatique si c'est une nouvelle tâche
+if (!document.querySelector('input[name="titre"]').value) {
+    initAutoSave();
+    loadDraft();
+}
+</script>
+{% endblock %}

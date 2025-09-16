@@ -1,0 +1,275 @@
+{% extends 'base.html' %}
+
+{% block title %}Supprimer la tâche - Station FollowUp{% endblock %}
+
+{% block extra_css %}
+<style>
+    .delete-container {
+        background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+        min-height: 100vh;
+        padding: 2rem 0;
+    }
+    
+    .delete-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(20px);
+        border-radius: 24px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        overflow: hidden;
+    }
+    
+    .delete-header {
+        background: linear-gradient(135deg, #dc2626, #991b1b);
+        color: white;
+        padding: 2rem;
+        text-align: center;
+    }
+    
+    .delete-body {
+        padding: 2rem;
+    }
+    
+    .warning-icon {
+        font-size: 4rem;
+        color: #dc2626;
+        margin-bottom: 1rem;
+    }
+    
+    .task-info {
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        border-radius: 16px;
+        padding: 1.5rem;
+        margin: 2rem 0;
+    }
+    
+    .task-info h3 {
+        color: #991b1b;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+    }
+    
+    .task-info h3 i {
+        margin-right: 0.5rem;
+    }
+    
+    .info-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid #fecaca;
+    }
+    
+    .info-item:last-child {
+        border-bottom: none;
+    }
+    
+    .info-label {
+        font-weight: 500;
+        color: #7f1d1d;
+    }
+    
+    .info-value {
+        font-weight: 600;
+        color: #991b1b;
+    }
+    
+    .warning-text {
+        text-align: center;
+        color: #374151;
+        font-size: 1.125rem;
+        line-height: 1.6;
+        margin: 2rem 0;
+    }
+    
+    .btn-group {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        margin-top: 2rem;
+        padding-top: 2rem;
+        border-top: 1px solid #e5e7eb;
+    }
+    
+    .btn {
+        padding: 0.75rem 2rem;
+        border-radius: 12px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.2s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        border: none;
+        cursor: pointer;
+    }
+    
+    .btn-danger {
+        background: linear-gradient(135deg, #dc2626, #991b1b);
+        color: white;
+    }
+    
+    .btn-danger:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(220, 38, 38, 0.3);
+    }
+    
+    .btn-secondary {
+        background: #6b7280;
+        color: white;
+    }
+    
+    .btn-secondary:hover {
+        background: #4b5563;
+        transform: translateY(-1px);
+    }
+    
+    .status-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    
+    .status-a_faire { background: #dbeafe; color: #1d4ed8; }
+    .status-en_cours { background: #fef3c7; color: #d97706; }
+    .status-en_attente { background: #fde68a; color: #92400e; }
+    .status-terminee { background: #d1fae5; color: #065f46; }
+    
+    .priority-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    
+    .priority-basse { background: #d1fae5; color: #065f46; }
+    .priority-normale { background: #dbeafe; color: #1d4ed8; }
+    .priority-haute { background: #fed7d7; color: #c53030; }
+    .priority-critique { background: #fecaca; color: #991b1b; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="delete-container">
+    <div class="container mx-auto px-4">
+        <div class="max-w-4xl mx-auto">
+            <div class="delete-card">
+                <div class="delete-header">
+                    <div class="warning-icon">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <h1 class="text-3xl font-bold">Supprimer la tâche</h1>
+                    <p class="text-red-100 mt-2">Cette action est irréversible</p>
+                </div>
+                
+                <div class="delete-body">
+                    <div class="warning-text">
+                        <p class="mb-4">
+                            <strong>Êtes-vous sûr de vouloir supprimer cette tâche ?</strong>
+                        </p>
+                        <p>
+                            Cette action supprimera définitivement la tâche et toutes les données associées.
+                            Cette opération ne peut pas être annulée.
+                        </p>
+                    </div>
+                    
+                    <!-- Informations de la tâche -->
+                    <div class="task-info">
+                        <h3>
+                            <i class="fas fa-tasks"></i>
+                            Informations de la tâche à supprimer
+                        </h3>
+                        
+                        <div class="info-item">
+                            <span class="info-label">Titre</span>
+                            <span class="info-value">{{ task.titre }}</span>
+                        </div>
+                        
+                        <div class="info-item">
+                            <span class="info-label">Site</span>
+                            <span class="info-value">
+                                {% if task.site %}
+                                    {{ task.site.libelle }}
+                                {% else %}
+                                    Non assigné
+                                {% endif %}
+                            </span>
+                        </div>
+                        
+                        <div class="info-item">
+                            <span class="info-label">Assigné à</span>
+                            <span class="info-value">
+                                {% if task.assignee %}
+                                    {{ task.assignee.get_full_name|default:task.assignee.email }}
+                                {% else %}
+                                    Non assigné
+                                {% endif %}
+                            </span>
+                        </div>
+                        
+                        <div class="info-item">
+                            <span class="info-label">Statut</span>
+                            <span class="info-value">
+                                <span class="status-badge status-{{ task.statut }}">
+                                    {{ task.get_statut_display }}
+                                </span>
+                            </span>
+                        </div>
+                        
+                        <div class="info-item">
+                            <span class="info-label">Priorité</span>
+                            <span class="info-value">
+                                <span class="priority-badge priority-{{ task.priorite }}">
+                                    {{ task.get_priorite_display }}
+                                </span>
+                            </span>
+                        </div>
+                        
+                        <div class="info-item">
+                            <span class="info-label">Avancement</span>
+                            <span class="info-value">{{ task.avancement }}%</span>
+                        </div>
+                        
+                        <div class="info-item">
+                            <span class="info-label">Date de création</span>
+                            <span class="info-value">{{ task.date_creation|date:"d/m/Y H:i" }}</span>
+                        </div>
+                        
+                        {% if task.date_echeance %}
+                        <div class="info-item">
+                            <span class="info-label">Date d'échéance</span>
+                            <span class="info-value">{{ task.date_echeance|date:"d/m/Y" }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Boutons d'action -->
+                    <div class="btn-group">
+                        <a href="{% url 'tasks:detail' task.pk %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i>
+                            Annuler
+                        </a>
+                        
+                        <form method="post" style="display: inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger">
+                                <i class="fas fa-trash"></i>
+                                Supprimer définitivement
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

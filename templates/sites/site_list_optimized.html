@@ -1,0 +1,639 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Liste des Stations - Schiele Maroc{% endblock %}
+
+{% block extra_css %}
+<style>
+    .site-table {
+        font-size: 0.85rem;
+        border-collapse: separate;
+        border-spacing: 0;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+    
+    .site-table th {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        font-weight: 600;
+        padding: 12px 8px;
+        text-align: center;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        border: none;
+        white-space: nowrap;
+    }
+    
+    .site-table td {
+        padding: 8px;
+        border-bottom: 1px solid #e5e7eb;
+        vertical-align: middle;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 150px;
+    }
+    
+    .site-table tbody tr:hover {
+        background-color: #f8fafc;
+        transform: scale(1.001);
+        transition: all 0.2s ease;
+    }
+    
+    .status-badge {
+        padding: 4px 8px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-align: center;
+        min-width: 80px;
+        display: inline-block;
+    }
+    
+    .progress-bar {
+        width: 60px;
+        height: 20px;
+        background-color: #e5e7eb;
+        border-radius: 10px;
+        overflow: hidden;
+        position: relative;
+    }
+    
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #10b981, #059669);
+        transition: width 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 0.7rem;
+        font-weight: 600;
+    }
+    
+    .criticite-badge {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 5px;
+    }
+    
+    .table-container {
+        max-height: 70vh;
+        overflow-y: auto;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+    
+    .filters-section {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 16px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+    
+    .kpi-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 16px;
+        padding: 20px;
+        text-align: center;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        transition: transform 0.2s ease;
+    }
+    
+    .kpi-card:hover {
+        transform: translateY(-2px);
+    }
+    
+    .kpi-number {
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 5px;
+    }
+    
+    .kpi-label {
+        font-size: 0.9rem;
+        opacity: 0.9;
+    }
+    
+    .action-buttons {
+        display: flex;
+        gap: 5px;
+        justify-content: center;
+    }
+    
+    .btn-action {
+        padding: 4px 8px;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    
+    .btn-view {
+        background-color: #3b82f6;
+        color: white;
+    }
+    
+    .btn-edit {
+        background-color: #f59e0b;
+        color: white;
+    }
+    
+    .btn-action:hover {
+        transform: scale(1.05);
+    }
+    
+    .financial-cell {
+        text-align: right;
+        font-family: 'Courier New', monospace;
+        font-weight: 600;
+    }
+    
+    .date-cell {
+        font-size: 0.8rem;
+        color: #6b7280;
+    }
+    
+    .phase-indicator {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+        margin: 1px;
+    }
+    
+    .phase-completed {
+        background-color: #10b981;
+    }
+    
+    .phase-pending {
+        background-color: #e5e7eb;
+    }
+    
+    .bulk-actions {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 12px;
+        padding: 15px;
+        margin-bottom: 20px;
+        display: none;
+    }
+    
+    .bulk-actions.show {
+        display: block;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <!-- En-tête avec KPIs -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h3 mb-0">
+                    <i class="fas fa-industry me-2"></i>
+                    Stations de Traitement
+                </h1>
+                <div class="d-flex gap-2">
+                    <a href="{% url 'sites:list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-1"></i>
+                        Vue Standard
+                    </a>
+                    <a href="{% url 'sites:create' %}" class="btn btn-primary">
+                        <i class="fas fa-plus me-1"></i>
+                        Nouvelle Station
+                    </a>
+                    <button class="btn btn-outline-primary" onclick="exportData()">
+                        <i class="fas fa-download me-1"></i>
+                        Exporter
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPIs Dashboard -->
+    <div class="row mb-4">
+        <div class="col-md-2">
+            <div class="kpi-card">
+                <div class="kpi-number">{{ stats.total }}</div>
+                <div class="kpi-label">Total Stations</div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="kpi-card" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
+                <div class="kpi-number">{{ stats.dessalement }}</div>
+                <div class="kpi-label">Dessalement</div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="kpi-card" style="background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);">
+                <div class="kpi-number">{{ stats.demineralisation }}</div>
+                <div class="kpi-label">Déminéralisation</div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="kpi-card" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);">
+                <div class="kpi-number">{{ stats.en_cours }}</div>
+                <div class="kpi-label">En Cours</div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="kpi-card" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
+                <div class="kpi-number">{{ stats.termines }}</div>
+                <div class="kpi-label">Terminés</div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="kpi-card" style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);">
+                <div class="kpi-number">{{ stats.en_retard }}</div>
+                <div class="kpi-label">En Retard</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtres -->
+    <div class="filters-section">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Recherche</label>
+                <input type="text" name="search" class="form-control" 
+                       placeholder="Code, nom, région..." 
+                       value="{{ current_filters.search }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Statut</label>
+                <select name="statut" class="form-select">
+                    <option value="">Tous</option>
+                    {% for value, label in statuts %}
+                    <option value="{{ value }}" {% if current_filters.statut == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Type</label>
+                <select name="type" class="form-select">
+                    <option value="">Tous</option>
+                    {% for value, label in types %}
+                    <option value="{{ value }}" {% if current_filters.type == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Région</label>
+                <select name="region" class="form-select">
+                    <option value="">Toutes</option>
+                    {% for region in regions %}
+                    <option value="{{ region }}" {% if current_filters.region == region %}selected{% endif %}>
+                        {{ region }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Tri</label>
+                <select name="sort" class="form-select">
+                    <option value="-updated_at" {% if current_filters.sort == '-updated_at' %}selected{% endif %}>
+                        Récent
+                    </option>
+                    <option value="code_station" {% if current_filters.sort == 'code_station' %}selected{% endif %}>
+                        Code A-Z
+                    </option>
+                    <option value="-code_station" {% if current_filters.sort == '-code_station' %}selected{% endif %}>
+                        Code Z-A
+                    </option>
+                    <option value="avancement" {% if current_filters.sort == 'avancement' %}selected{% endif %}>
+                        Avancement ↑
+                    </option>
+                    <option value="-avancement" {% if current_filters.sort == '-avancement' %}selected{% endif %}>
+                        Avancement ↓
+                    </option>
+                </select>
+            </div>
+            <div class="col-md-1">
+                <label class="form-label">&nbsp;</label>
+                <button type="submit" class="btn btn-primary d-block w-100">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Actions en lot -->
+    <div class="bulk-actions" id="bulkActions">
+        <div class="d-flex align-items-center gap-3">
+            <span id="selectedCount">0 sélectionné(s)</span>
+            <button class="btn btn-sm btn-outline-primary" onclick="exportSelected()">
+                <i class="fas fa-download me-1"></i>
+                Exporter sélection
+            </button>
+            <button class="btn btn-sm btn-outline-warning" onclick="bulkUpdateStatus()">
+                <i class="fas fa-edit me-1"></i>
+                Modifier statut
+            </button>
+            <button class="btn btn-sm btn-outline-danger" onclick="clearSelection()">
+                <i class="fas fa-times me-1"></i>
+                Annuler
+            </button>
+        </div>
+    </div>
+
+    <!-- Tableau optimisé -->
+    <div class="table-container">
+        <table class="table table-sm site-table mb-0">
+            <thead>
+                <tr>
+                    <th style="width: 40px;">
+                        <input type="checkbox" id="selectAll" onchange="toggleSelectAll()">
+                    </th>
+                    <th style="width: 120px;">Code Station</th>
+                    <th style="width: 200px;">Libellé</th>
+                    <th style="width: 100px;">Région</th>
+                    <th style="width: 100px;">Province</th>
+                    <th style="width: 120px;">Type</th>
+                    <th style="width: 80px;">Capacité<br>(L/s)</th>
+                    <th style="width: 100px;">Statut</th>
+                    <th style="width: 80px;">Avancement</th>
+                    <th style="width: 60px;">Criticité</th>
+                    <th style="width: 80px;">Phases</th>
+                    <th style="width: 100px;">Budget<br>(MAD)</th>
+                    <th style="width: 100px;">Facturé<br>(MAD)</th>
+                    <th style="width: 80px;">Taux<br>Fact.</th>
+                    <th style="width: 100px;">Date Fin<br>Contractuelle</th>
+                    <th style="width: 120px;">Responsable</th>
+                    <th style="width: 100px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for site in page_obj %}
+                <tr>
+                    <td>
+                        <input type="checkbox" class="site-checkbox" value="{{ site.pk }}" 
+                               onchange="updateBulkActions()">
+                    </td>
+                    <td>
+                        <strong>{{ site.code_station }}</strong>
+                    </td>
+                    <td title="{{ site.libelle }}">
+                        {{ site.libelle|truncatechars:25 }}
+                    </td>
+                    <td>{{ site.region }}</td>
+                    <td>{{ site.province }}</td>
+                    <td>
+                        <span class="badge bg-info">
+                            {{ site.get_type_de_traitement_display }}
+                        </span>
+                    </td>
+                    <td class="text-end">
+                        {{ site.capacite_en_lps|floatformat:1 }}
+                    </td>
+                    <td>
+                        {% if site.statut == 'non_lance' %}
+                            <span class="status-badge" style="background-color: #6b7280; color: white;">
+                                {{ site.get_statut_display }}
+                            </span>
+                        {% elif site.statut == 'en_preparation' %}
+                            <span class="status-badge" style="background-color: #f59e0b; color: white;">
+                                {{ site.get_statut_display }}
+                            </span>
+                        {% elif site.statut == 'en_execution' %}
+                            <span class="status-badge" style="background-color: #3b82f6; color: white;">
+                                {{ site.get_statut_display }}
+                            </span>
+                        {% elif site.statut == 'livre' or site.statut == 'receptionne' %}
+                            <span class="status-badge" style="background-color: #10b981; color: white;">
+                                {{ site.get_statut_display }}
+                            </span>
+                        {% else %}
+                            <span class="status-badge" style="background-color: #8b5cf6; color: white;">
+                                {{ site.get_statut_display }}
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: {{ site.avancement }}%;">
+                                {{ site.avancement }}%
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        {% if site.criticite == 'faible' %}
+                            <span class="criticite-badge" style="background-color: #10b981;" title="Faible"></span>
+                        {% elif site.criticite == 'moyenne' %}
+                            <span class="criticite-badge" style="background-color: #f59e0b;" title="Moyenne"></span>
+                        {% elif site.criticite == 'elevee' %}
+                            <span class="criticite-badge" style="background-color: #f97316;" title="Élevée"></span>
+                        {% else %}
+                            <span class="criticite-badge" style="background-color: #ef4444;" title="Critique"></span>
+                        {% endif %}
+                        {{ site.get_criticite_display }}
+                    </td>
+                    <td>
+                        <div class="d-flex flex-wrap">
+                            <!-- Phases indicators -->
+                            <span class="phase-indicator {% if site.gc_debut and site.gc_fin %}phase-completed{% else %}phase-pending{% endif %}" title="GC"></span>
+                            <span class="phase-indicator {% if site.raccordement_eb_debut and site.raccordement_eb_fin %}phase-completed{% else %}phase-pending{% endif %}" title="EB"></span>
+                            <span class="phase-indicator {% if site.hydraulique_interne_debut and site.hydraulique_interne_fin %}phase-completed{% else %}phase-pending{% endif %}" title="HI"></span>
+                            <span class="phase-indicator {% if site.raccordement_et_debut and site.raccordement_et_fin %}phase-completed{% else %}phase-pending{% endif %}" title="ET"></span>
+                            <span class="phase-indicator {% if site.rejet_debut and site.rejet_fin %}phase-completed{% else %}phase-pending{% endif %}" title="Rejet"></span>
+                            <span class="phase-indicator {% if site.raccord_elec_debut and site.raccord_elec_fin %}phase-completed{% else %}phase-pending{% endif %}" title="Élec"></span>
+                            <span class="phase-indicator {% if site.mise_en_service_debut and site.mise_en_service_fin %}phase-completed{% else %}phase-pending{% endif %}" title="MES"></span>
+                        </div>
+                        <small class="text-muted">{{ site.phases_terminees }}/7</small>
+                    </td>
+                    <td class="financial-cell">
+                        {% if site.budget_previsionnel %}
+                            {{ site.budget_previsionnel|floatformat:0 }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td class="financial-cell">
+                        {{ site.montant_facture|floatformat:0 }}
+                    </td>
+                    <td class="text-center">
+                        <span class="badge {% if site.taux_facturation >= 80 %}bg-success{% elif site.taux_facturation >= 50 %}bg-warning{% else %}bg-danger{% endif %}">
+                            {{ site.taux_facturation|floatformat:0 }}%
+                        </span>
+                    </td>
+                    <td class="date-cell">
+                        {% if site.date_de_fin_contractuelle %}
+                            {{ site.date_de_fin_contractuelle|date:"d/m/Y" }}
+                            {% if site.is_en_retard %}
+                                <i class="fas fa-exclamation-triangle text-danger ms-1" title="En retard"></i>
+                            {% endif %}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if site.responsable_site %}
+                            {{ site.responsable_site.get_full_name|default:site.responsable_site.username }}
+                        {% elif site.chef_de_projet %}
+                            {{ site.chef_de_projet }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="action-buttons">
+                            <a href="{% url 'sites:detail_complete' site.pk %}"
+                               class="btn-action btn-view" title="Voir">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            <a href="{% url 'sites:edit' site.pk %}"
+                               class="btn-action btn-edit" title="Modifier">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="17" class="text-center py-4">
+                        <i class="fas fa-search fa-2x text-muted mb-2"></i>
+                        <p class="text-muted">Aucune station trouvée avec ces critères.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <div class="d-flex justify-content-between align-items-center mt-4">
+        <div class="text-muted">
+            Affichage de {{ page_obj.start_index }} à {{ page_obj.end_index }} 
+            sur {{ page_obj.paginator.count }} stations
+        </div>
+        <nav>
+            <ul class="pagination mb-0">
+                {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?{% for key, value in request.GET.items %}{% if key != 'page' %}{{ key }}={{ value }}&{% endif %}{% endfor %}page={{ page_obj.previous_page_number }}">
+                            Précédent
+                        </a>
+                    </li>
+                {% endif %}
+                
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ num }}</span>
+                        </li>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                        <li class="page-item">
+                            <a class="page-link" href="?{% for key, value in request.GET.items %}{% if key != 'page' %}{{ key }}={{ value }}&{% endif %}{% endfor %}page={{ num }}">
+                                {{ num }}
+                            </a>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?{% for key, value in request.GET.items %}{% if key != 'page' %}{{ key }}={{ value }}&{% endif %}{% endfor %}page={{ page_obj.next_page_number }}">
+                            Suivant
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let selectedSites = [];
+
+function toggleSelectAll() {
+    const selectAll = document.getElementById('selectAll');
+    const checkboxes = document.querySelectorAll('.site-checkbox');
+    
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = selectAll.checked;
+    });
+    
+    updateBulkActions();
+}
+
+function updateBulkActions() {
+    const checkboxes = document.querySelectorAll('.site-checkbox:checked');
+    const bulkActions = document.getElementById('bulkActions');
+    const selectedCount = document.getElementById('selectedCount');
+    
+    selectedSites = Array.from(checkboxes).map(cb => cb.value);
+    
+    if (selectedSites.length > 0) {
+        bulkActions.classList.add('show');
+        selectedCount.textContent = `${selectedSites.length} sélectionné(s)`;
+    } else {
+        bulkActions.classList.remove('show');
+    }
+}
+
+function clearSelection() {
+    document.querySelectorAll('.site-checkbox').forEach(cb => cb.checked = false);
+    document.getElementById('selectAll').checked = false;
+    updateBulkActions();
+}
+
+function exportData() {
+    window.location.href = '{% url "sites:export" %}?' + new URLSearchParams(window.location.search);
+}
+
+function exportSelected() {
+    if (selectedSites.length === 0) {
+        alert('Veuillez sélectionner au moins une station.');
+        return;
+    }
+
+    const params = new URLSearchParams();
+    selectedSites.forEach(id => params.append('ids', id));
+
+    window.location.href = '{% url "sites:export" %}?' + params.toString();
+}
+
+function bulkUpdateStatus() {
+    if (selectedSites.length === 0) {
+        alert('Veuillez sélectionner au moins une station.');
+        return;
+    }
+    
+    const newStatus = prompt('Nouveau statut (non_lance, en_preparation, en_execution, etc.):');
+    if (newStatus) {
+        // Implémentation de la mise à jour en lot
+        console.log('Mise à jour du statut:', newStatus, 'pour les sites:', selectedSites);
+    }
+}
+
+// Auto-submit des filtres avec délai
+let filterTimeout;
+document.querySelectorAll('select[name], input[name="search"]').forEach(element => {
+    element.addEventListener('change', function() {
+        clearTimeout(filterTimeout);
+        filterTimeout = setTimeout(() => {
+            this.form.submit();
+        }, 300);
+    });
+});
+</script>
+{% endblock %}

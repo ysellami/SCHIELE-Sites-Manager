@@ -1,0 +1,278 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Import de Sites{% endblock %}
+
+{% block extra_css %}
+<style>
+.import-card {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease;
+}
+
+.import-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+}
+
+.status-badge {
+    padding: 0.5rem 1rem;
+    border-radius: 50px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.status-initialise { background: #f3f4f6; color: #374151; }
+.status-analyse { background: #dbeafe; color: #1e40af; }
+.status-validation { background: #fef3c7; color: #d97706; }
+.status-import { background: #dbeafe; color: #1e40af; }
+.status-termine { background: #d1fae5; color: #065f46; }
+.status-erreur { background: #fee2e2; color: #dc2626; }
+.status-annule { background: #fed7aa; color: #ea580c; }
+
+.progress-bar {
+    height: 8px;
+    background: #e5e7eb;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #3b82f6, #10b981);
+    border-radius: 4px;
+    transition: width 0.3s ease;
+}
+
+.filter-card {
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(10px);
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 py-8">
+    <div class="max-w-7xl mx-auto px-4">
+        <!-- Header -->
+        <div class="mb-8">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-900 mb-2">
+                        <i class="fas fa-upload text-blue-600 mr-3"></i>
+                        Import de Sites
+                    </h1>
+                    <p class="text-gray-600">Gérez vos imports de données de sites</p>
+                </div>
+                <a href="{% url 'import_export:site_import_create' %}" 
+                   class="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-6 py-3 rounded-lg font-medium transition-all transform hover:scale-105">
+                    <i class="fas fa-plus mr-2"></i>
+                    Nouvel Import
+                </a>
+            </div>
+        </div>
+
+        <!-- Filtres -->
+        <div class="filter-card p-6 mb-8">
+            <form method="get" class="flex flex-wrap items-center gap-4">
+                <div class="flex-1 min-w-64">
+                    <input type="text" 
+                           name="search" 
+                           value="{{ search_query }}"
+                           placeholder="Rechercher par nom ou description..."
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                
+                <div>
+                    <select name="statut" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="">Tous les statuts</option>
+                        {% for value, label in statut_choices %}
+                            <option value="{{ value }}" {% if current_statut == value %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <button type="submit" 
+                        class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg transition-colors">
+                    <i class="fas fa-search mr-2"></i>
+                    Filtrer
+                </button>
+                
+                {% if search_query or current_statut %}
+                    <a href="{% url 'import_export:site_import_list' %}" 
+                       class="text-gray-600 hover:text-gray-800">
+                        <i class="fas fa-times mr-1"></i>
+                        Effacer
+                    </a>
+                {% endif %}
+            </form>
+        </div>
+
+        <!-- Liste des imports -->
+        {% if sessions %}
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {% for session in sessions %}
+                    <div class="import-card p-6">
+                        <!-- Header de la carte -->
+                        <div class="flex items-start justify-between mb-4">
+                            <div class="flex-1">
+                                <h3 class="text-lg font-semibold text-gray-900 mb-1">
+                                    <a href="{% url 'import_export:site_import_detail' session.pk %}" 
+                                       class="hover:text-blue-600 transition-colors">
+                                        {{ session.nom }}
+                                    </a>
+                                </h3>
+                                {% if session.description %}
+                                    <p class="text-gray-600 text-sm">{{ session.description|truncatechars:100 }}</p>
+                                {% endif %}
+                            </div>
+                            <span class="status-badge status-{{ session.statut }}">
+                                {{ session.get_statut_display }}
+                            </span>
+                        </div>
+
+                        <!-- Progression -->
+                        {% if session.progression > 0 %}
+                            <div class="mb-4">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-sm font-medium text-gray-700">Progression</span>
+                                    <span class="text-sm text-gray-600">{{ session.progression }}%</span>
+                                </div>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: {{ session.progression }}%"></div>
+                                </div>
+                            </div>
+                        {% endif %}
+
+                        <!-- Statistiques -->
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                            <div class="text-center">
+                                <div class="text-2xl font-bold text-blue-600">{{ session.nb_lignes_total }}</div>
+                                <div class="text-xs text-gray-600">Total</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-2xl font-bold text-green-600">{{ session.nb_lignes_importees }}</div>
+                                <div class="text-xs text-gray-600">Importées</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-2xl font-bold text-red-600">{{ session.nb_erreurs }}</div>
+                                <div class="text-xs text-gray-600">Erreurs</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-2xl font-bold text-yellow-600">{{ session.nb_avertissements }}</div>
+                                <div class="text-xs text-gray-600">Avertissements</div>
+                            </div>
+                        </div>
+
+                        <!-- Métadonnées -->
+                        <div class="flex items-center justify-between text-sm text-gray-600 mb-4">
+                            <div class="flex items-center">
+                                <i class="fas fa-calendar mr-2"></i>
+                                {{ session.date_creation|date:"d/m/Y H:i" }}
+                            </div>
+                            {% if session.duree_execution %}
+                                <div class="flex items-center">
+                                    <i class="fas fa-clock mr-2"></i>
+                                    {{ session.duree_execution }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Actions -->
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-2">
+                                {% if session.taux_reussite > 0 %}
+                                    <span class="text-sm font-medium text-green-600">
+                                        <i class="fas fa-check-circle mr-1"></i>
+                                        {{ session.taux_reussite }}% réussite
+                                    </span>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="flex items-center space-x-2">
+                                <a href="{% url 'import_export:site_import_detail' session.pk %}" 
+                                   class="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                                    <i class="fas fa-eye mr-1"></i>
+                                    Voir détails
+                                </a>
+                                
+                                {% if session.fichier_rapport %}
+                                    <a href="{% url 'import_export:site_import_download_rapport' session.pk %}" 
+                                       class="text-green-600 hover:text-green-800 text-sm font-medium">
+                                        <i class="fas fa-download mr-1"></i>
+                                        Rapport
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <!-- Pagination -->
+            {% if sessions.has_other_pages %}
+                <div class="mt-8 flex justify-center">
+                    <nav class="flex items-center space-x-2">
+                        {% if sessions.has_previous %}
+                            <a href="?page={{ sessions.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if current_statut %}&statut={{ current_statut }}{% endif %}" 
+                               class="px-3 py-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        {% endif %}
+
+                        {% for num in sessions.paginator.page_range %}
+                            {% if num == sessions.number %}
+                                <span class="px-4 py-2 bg-blue-600 text-white rounded-lg font-medium">{{ num }}</span>
+                            {% elif num > sessions.number|add:'-3' and num < sessions.number|add:'3' %}
+                                <a href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}{% if current_statut %}&statut={{ current_statut }}{% endif %}" 
+                                   class="px-4 py-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors">
+                                    {{ num }}
+                                </a>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if sessions.has_next %}
+                            <a href="?page={{ sessions.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if current_statut %}&statut={{ current_statut }}{% endif %}" 
+                               class="px-3 py-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        {% endif %}
+                    </nav>
+                </div>
+            {% endif %}
+        {% else %}
+            <!-- État vide -->
+            <div class="text-center py-16">
+                <div class="text-6xl text-gray-300 mb-4">
+                    <i class="fas fa-upload"></i>
+                </div>
+                <h3 class="text-xl font-medium text-gray-900 mb-2">Aucun import trouvé</h3>
+                <p class="text-gray-600 mb-6">
+                    {% if search_query or current_statut %}
+                        Aucun import ne correspond à vos critères de recherche.
+                    {% else %}
+                        Commencez par créer votre premier import de sites.
+                    {% endif %}
+                </p>
+                {% if not search_query and not current_statut %}
+                    <a href="{% url 'import_export:site_import_create' %}" 
+                       class="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-6 py-3 rounded-lg font-medium transition-all transform hover:scale-105">
+                        <i class="fas fa-plus mr-2"></i>
+                        Créer un import
+                    </a>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

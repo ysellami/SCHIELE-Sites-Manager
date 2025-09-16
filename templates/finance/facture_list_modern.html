@@ -1,0 +1,500 @@
+{% extends 'base.html' %}
+
+{% block title %}Factures - Schiele Maroc Stations FollowUp{% endblock %}
+
+{% block extra_css %}
+<style>
+    .modern-container {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 1rem 0;
+    }
+    
+    .content-card {
+        background: rgba(255, 255, 255, 0.98);
+        backdrop-filter: blur(20px);
+        border-radius: 24px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        margin: 1rem;
+    }
+    
+    .header-section {
+        background: linear-gradient(135deg, #059669, #047857);
+        color: white;
+        border-radius: 24px 24px 0 0;
+        padding: 2rem;
+        text-align: center;
+    }
+    
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        padding: 2rem;
+        background: #f8fafc;
+        margin: 0;
+    }
+    
+    .kpi-card {
+        background: white;
+        border-radius: 16px;
+        padding: 1.5rem;
+        text-align: center;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        border: 1px solid #e2e8f0;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    
+    .kpi-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+    }
+    
+    .kpi-number {
+        font-size: 2.5rem;
+        font-weight: bold;
+        margin-bottom: 0.5rem;
+    }
+    
+    .kpi-amount {
+        font-size: 1.5rem;
+        font-weight: bold;
+        margin-bottom: 0.5rem;
+    }
+    
+    .kpi-label {
+        color: #64748b;
+        font-size: 0.875rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        font-weight: 600;
+    }
+    
+    .kpi-total { color: #6366f1; }
+    .kpi-brouillon { color: #64748b; }
+    .kpi-emise { color: #f59e0b; }
+    .kpi-payee { color: #10b981; }
+    .kpi-montant { color: #059669; }
+    
+    .filters-section {
+        padding: 1.5rem 2rem;
+        background: white;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    
+    .filter-row {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+    
+    .filter-input {
+        padding: 0.75rem 1rem;
+        border: 1px solid #d1d5db;
+        border-radius: 12px;
+        font-size: 0.875rem;
+        transition: border-color 0.2s ease;
+        min-width: 180px;
+    }
+    
+    .filter-input:focus {
+        outline: none;
+        border-color: #059669;
+        box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.1);
+    }
+    
+    .filter-btn {
+        padding: 0.75rem 1.5rem;
+        background: #059669;
+        color: white;
+        border: none;
+        border-radius: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+    }
+    
+    .filter-btn:hover {
+        background: #047857;
+    }
+    
+    .table-container {
+        background: white;
+        border-radius: 0 0 24px 24px;
+        overflow: hidden;
+    }
+    
+    .modern-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    .table-header {
+        background: #f8fafc;
+        font-weight: 600;
+        color: #374151;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        font-size: 0.75rem;
+    }
+    
+    .table-header th {
+        padding: 1rem;
+        text-align: left;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    
+    .table-row {
+        transition: background-color 0.2s ease;
+        border-bottom: 1px solid #f1f5f9;
+    }
+    
+    .table-row:hover {
+        background: #f8fafc;
+    }
+    
+    .table-row td {
+        padding: 1rem;
+        vertical-align: middle;
+    }
+    
+    .status-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    
+    .status-brouillon { background: #f3f4f6; color: #374151; }
+    .status-emise { background: #fef3c7; color: #d97706; }
+    .status-payee { background: #dcfce7; color: #166534; }
+    .status-annulee { background: #fecaca; color: #dc2626; }
+    
+    .type-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+    
+    .type-avance { background: #dbeafe; color: #1d4ed8; }
+    .type-situation { background: #fef3c7; color: #d97706; }
+    .type-solde { background: #d1fae5; color: #065f46; }
+    
+    .amount-display {
+        font-family: 'Courier New', monospace;
+        font-weight: bold;
+        text-align: right;
+    }
+    
+    .amount-ht { color: #374151; }
+    .amount-ttc { color: #059669; font-size: 1.1em; }
+    
+    .action-buttons {
+        display: flex;
+        gap: 0.5rem;
+    }
+    
+    .action-btn {
+        padding: 0.5rem;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-size: 0.875rem;
+    }
+    
+    .btn-view { background: #dbeafe; color: #1d4ed8; }
+    .btn-edit { background: #fef3c7; color: #d97706; }
+    .btn-delete { background: #fecaca; color: #dc2626; }
+    .btn-download { background: #e0e7ff; color: #3730a3; }
+    
+    .action-btn:hover {
+        transform: scale(1.1);
+    }
+    
+    .pagination-container {
+        padding: 2rem;
+        display: flex;
+        justify-content: center;
+        background: white;
+    }
+    
+    .pagination {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+    }
+    
+    .page-btn {
+        padding: 0.75rem 1rem;
+        border: 1px solid #d1d5db;
+        background: white;
+        color: #374151;
+        text-decoration: none;
+        border-radius: 8px;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+    
+    .page-btn:hover {
+        background: #f3f4f6;
+        border-color: #9ca3af;
+    }
+    
+    .page-btn.active {
+        background: #059669;
+        color: white;
+        border-color: #059669;
+    }
+    
+    .floating-add {
+        position: fixed;
+        bottom: 2rem;
+        right: 2rem;
+        width: 60px;
+        height: 60px;
+        background: linear-gradient(135deg, #059669, #047857);
+        color: white;
+        border: none;
+        border-radius: 50%;
+        font-size: 1.5rem;
+        cursor: pointer;
+        box-shadow: 0 8px 25px rgba(5, 150, 105, 0.3);
+        transition: all 0.3s ease;
+        z-index: 1000;
+    }
+    
+    .floating-add:hover {
+        transform: scale(1.1);
+        box-shadow: 0 12px 35px rgba(5, 150, 105, 0.4);
+    }
+    
+    .facture-meta {
+        font-size: 0.75rem;
+        color: #64748b;
+        margin-top: 0.25rem;
+    }
+    
+    .date-display {
+        font-weight: 500;
+    }
+    
+    .overdue {
+        color: #dc2626;
+        font-weight: 600;
+    }
+    
+    .due-soon {
+        color: #d97706;
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="modern-container">
+    <div class="content-card">
+        <!-- Header -->
+        <div class="header-section">
+            <h1 class="text-3xl font-bold mb-2">
+                <i class="fas fa-file-invoice-dollar mr-3"></i>
+                Gestion des Factures
+            </h1>
+            <p class="text-green-100">Schiele Maroc - Suivi financier et facturation des projets</p>
+        </div>
+        
+        <!-- KPI Section -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-number kpi-total">{{ stats.total }}</div>
+                <div class="kpi-label">Total Factures</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-number kpi-brouillon">{{ stats.brouillon }}</div>
+                <div class="kpi-label">Brouillons</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-number kpi-emise">{{ stats.emise }}</div>
+                <div class="kpi-label">Émises</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-number kpi-payee">{{ stats.payee }}</div>
+                <div class="kpi-label">Payées</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-amount kpi-montant">{{ stats.montant_total|floatformat:0 }} DH</div>
+                <div class="kpi-label">Montant Total</div>
+            </div>
+        </div>
+        
+        <!-- Filters -->
+        <div class="filters-section">
+            <form method="GET" class="filter-row">
+                <input type="text" name="search" placeholder="Rechercher une facture..." 
+                       value="{{ request.GET.search }}" class="filter-input">
+                <select name="statut" class="filter-input">
+                    <option value="">Tous les statuts</option>
+                    {% for statut_key, statut_label in statuts %}
+                    <option value="{{ statut_key }}" {% if request.GET.statut == statut_key %}selected{% endif %}>
+                        {{ statut_label }}
+                    </option>
+                    {% endfor %}
+                </select>
+                <select name="type_facture" class="filter-input">
+                    <option value="">Tous les types</option>
+                    {% for type_key, type_label in types %}
+                    <option value="{{ type_key }}" {% if request.GET.type_facture == type_key %}selected{% endif %}>
+                        {{ type_label }}
+                    </option>
+                    {% endfor %}
+                </select>
+                <input type="month" name="mois" value="{{ request.GET.mois }}" class="filter-input">
+                <button type="submit" class="filter-btn">
+                    <i class="fas fa-search mr-2"></i>Filtrer
+                </button>
+            </form>
+        </div>
+        
+        <!-- Table -->
+        <div class="table-container">
+            <table class="modern-table">
+                <thead class="table-header">
+                    <tr>
+                        <th>Numéro</th>
+                        <th>Site</th>
+                        <th>Type</th>
+                        <th>Montant HT</th>
+                        <th>Montant TTC</th>
+                        <th>Date Émission</th>
+                        <th>Échéance</th>
+                        <th>Statut</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for facture in page_obj %}
+                    <tr class="table-row">
+                        <td>
+                            <div class="font-mono font-bold text-blue-600">{{ facture.numero }}</div>
+                            <div class="facture-meta">
+                                Créée le {{ facture.created_at|date:"d/m/Y" }}
+                            </div>
+                        </td>
+                        <td>
+                            {% if facture.site %}
+                                <div class="font-medium">{{ facture.site.code_site }}</div>
+                                <div class="facture-meta">{{ facture.site.libelle|truncatechars:30 }}</div>
+                            {% else %}
+                                <span class="text-gray-400">Non assigné</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="type-badge type-{{ facture.type_facture }}">
+                                {{ facture.get_type_facture_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="amount-display amount-ht">
+                                {{ facture.montant_ht|floatformat:2 }} DH
+                            </div>
+                        </td>
+                        <td>
+                            <div class="amount-display amount-ttc">
+                                {{ facture.montant_ttc|floatformat:2 }} DH
+                            </div>
+                        </td>
+                        <td>
+                            <div class="date-display">{{ facture.date_emission|date:"d/m/Y" }}</div>
+                        </td>
+                        <td>
+                            {% if facture.date_echeance %}
+                                <div class="date-display 
+                                    {% if facture.date_echeance < today and facture.statut != 'payee' %}overdue
+                                    {% elif facture.date_echeance <= week_from_now and facture.statut != 'payee' %}due-soon{% endif %}">
+                                    {{ facture.date_echeance|date:"d/m/Y" }}
+                                </div>
+                                {% if facture.date_echeance < today and facture.statut != 'payee' %}
+                                    <div class="facture-meta overdue">En retard</div>
+                                {% elif facture.date_echeance <= week_from_now and facture.statut != 'payee' %}
+                                    <div class="facture-meta due-soon">Échéance proche</div>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-gray-400">Non définie</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="status-badge status-{{ facture.statut }}">
+                                {{ facture.get_statut_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <a href="{% url 'finance:facture_detail' facture.pk %}" class="action-btn btn-view" title="Voir">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a href="{% url 'finance:facture_edit' facture.pk %}" class="action-btn btn-edit" title="Modifier">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="#" class="action-btn btn-download" title="Télécharger PDF">
+                                    <i class="fas fa-download"></i>
+                                </a>
+                                <a href="{% url 'finance:facture_delete' facture.pk %}" class="action-btn btn-delete" title="Supprimer">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center py-12">
+                            <i class="fas fa-file-invoice-dollar text-4xl text-gray-300 mb-4"></i>
+                            <p class="text-lg text-gray-500">Aucune facture trouvée</p>
+                            <p class="text-sm text-gray-400">Ajustez vos filtres ou créez une nouvelle facture</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+        <div class="pagination-container">
+            <div class="pagination">
+                {% if page_obj.has_previous %}
+                    <a href="?page=1{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="page-btn">
+                        <i class="fas fa-angle-double-left"></i>
+                    </a>
+                    <a href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="page-btn">
+                        <i class="fas fa-angle-left"></i>
+                    </a>
+                {% endif %}
+                
+                <span class="page-btn active">
+                    Page {{ page_obj.number }} sur {{ page_obj.paginator.num_pages }}
+                </span>
+                
+                {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="page-btn">
+                        <i class="fas fa-angle-right"></i>
+                    </a>
+                    <a href="?page={{ page_obj.paginator.num_pages }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="page-btn">
+                        <i class="fas fa-angle-double-right"></i>
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Floating Add Button -->
+    <a href="{% url 'finance:facture_create' %}" class="floating-add" title="Ajouter une facture">
+        <i class="fas fa-plus"></i>
+    </a>
+</div>
+{% endblock %}

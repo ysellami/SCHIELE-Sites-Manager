@@ -1,0 +1,417 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Import: {{ session.nom }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.detail-card {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+}
+
+.status-badge {
+    padding: 0.75rem 1.5rem;
+    border-radius: 50px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.status-initialise { background: #f3f4f6; color: #374151; }
+.status-analyse { background: #dbeafe; color: #1e40af; }
+.status-validation { background: #fef3c7; color: #d97706; }
+.status-import { background: #dbeafe; color: #1e40af; }
+.status-termine { background: #d1fae5; color: #065f46; }
+.status-erreur { background: #fee2e2; color: #dc2626; }
+.status-annule { background: #fed7aa; color: #ea580c; }
+
+.progress-circle {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: conic-gradient(#10b981 0deg, #10b981 var(--progress, 0deg), #e5e7eb var(--progress, 0deg));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+
+.progress-circle::before {
+    content: '';
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: white;
+    position: absolute;
+}
+
+.progress-text {
+    position: relative;
+    z-index: 1;
+    font-size: 1.25rem;
+    font-weight: bold;
+    color: #374151;
+}
+
+.step-indicator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    font-weight: bold;
+    margin-right: 1rem;
+}
+
+.step-completed { background: #10b981; color: white; }
+.step-current { background: #3b82f6; color: white; }
+.step-pending { background: #e5e7eb; color: #6b7280; }
+
+.action-button {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    color: white;
+    padding: 0.75rem 1.5rem;
+    border-radius: 8px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    transform: translateY(0);
+}
+
+.action-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+}
+
+.action-button:disabled {
+    background: #9ca3af;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+}
+
+.stat-card {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.7) 100%);
+    border-radius: 12px;
+    padding: 1.5rem;
+    text-align: center;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.error-item {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.warning-item {
+    background: #fffbeb;
+    border: 1px solid #fed7aa;
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 0.5rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 py-8">
+    <div class="max-w-7xl mx-auto px-4">
+        <!-- Header -->
+        <div class="mb-8">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="flex items-center mb-2">
+                        <a href="{% url 'import_export:site_import_list' %}" 
+                           class="text-gray-600 hover:text-gray-800 mr-4">
+                            <i class="fas fa-arrow-left"></i>
+                        </a>
+                        <h1 class="text-3xl font-bold text-gray-900">
+                            <i class="fas fa-upload text-blue-600 mr-3"></i>
+                            {{ session.nom }}
+                        </h1>
+                    </div>
+                    {% if session.description %}
+                        <p class="text-gray-600">{{ session.description }}</p>
+                    {% endif %}
+                </div>
+                <div class="text-right">
+                    <div class="status-badge status-{{ session.statut }} mb-2">
+                        {{ session.get_statut_display }}
+                    </div>
+                    <div class="text-sm text-gray-600">
+                        Créé le {{ session.date_creation|date:"d/m/Y à H:i" }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Colonne principale -->
+            <div class="lg:col-span-2 space-y-8">
+                <!-- Progression -->
+                <div class="detail-card p-6">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-6">
+                        <i class="fas fa-chart-line text-blue-600 mr-2"></i>
+                        Progression
+                    </h2>
+                    
+                    <div class="flex items-center justify-between">
+                        <div class="progress-circle" style="--progress: {{ session.progression|floatformat:0 }}deg">
+                            <div class="progress-text">{{ session.progression }}%</div>
+                        </div>
+                        
+                        <div class="flex-1 ml-8">
+                            <!-- Étapes -->
+                            <div class="space-y-4">
+                                <div class="flex items-center">
+                                    <div class="step-indicator {% if session.statut == 'initialise' %}step-current{% elif session.progression >= 25 %}step-completed{% else %}step-pending{% endif %}">
+                                        1
+                                    </div>
+                                    <div>
+                                        <div class="font-medium">Initialisation</div>
+                                        <div class="text-sm text-gray-600">Session créée</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center">
+                                    <div class="step-indicator {% if session.statut == 'analyse' %}step-current{% elif session.progression >= 50 %}step-completed{% else %}step-pending{% endif %}">
+                                        2
+                                    </div>
+                                    <div>
+                                        <div class="font-medium">Analyse</div>
+                                        <div class="text-sm text-gray-600">Lecture du fichier Excel</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center">
+                                    <div class="step-indicator {% if session.statut == 'validation' %}step-current{% elif session.progression >= 75 %}step-completed{% else %}step-pending{% endif %}">
+                                        3
+                                    </div>
+                                    <div>
+                                        <div class="font-medium">Validation</div>
+                                        <div class="text-sm text-gray-600">Vérification des données</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center">
+                                    <div class="step-indicator {% if session.statut == 'import' %}step-current{% elif session.statut == 'termine' %}step-completed{% else %}step-pending{% endif %}">
+                                        4
+                                    </div>
+                                    <div>
+                                        <div class="font-medium">Import</div>
+                                        <div class="text-sm text-gray-600">Création des sites</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Statistiques -->
+                <div class="detail-card p-6">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-6">
+                        <i class="fas fa-chart-bar text-green-600 mr-2"></i>
+                        Statistiques
+                    </h2>
+                    
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="text-3xl font-bold text-blue-600 mb-2">{{ session.nb_lignes_total }}</div>
+                            <div class="text-gray-700 font-medium">Lignes totales</div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="text-3xl font-bold text-green-600 mb-2">{{ session.nb_lignes_importees }}</div>
+                            <div class="text-gray-700 font-medium">Sites importés</div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="text-3xl font-bold text-red-600 mb-2">{{ session.nb_erreurs }}</div>
+                            <div class="text-gray-700 font-medium">Erreurs</div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="text-3xl font-bold text-yellow-600 mb-2">{{ session.nb_avertissements }}</div>
+                            <div class="text-gray-700 font-medium">Avertissements</div>
+                        </div>
+                        
+                        {% if session.taux_reussite > 0 %}
+                            <div class="stat-card">
+                                <div class="text-3xl font-bold text-purple-600 mb-2">{{ session.taux_reussite }}%</div>
+                                <div class="text-gray-700 font-medium">Taux de réussite</div>
+                            </div>
+                        {% endif %}
+                        
+                        {% if session.duree_execution %}
+                            <div class="stat-card">
+                                <div class="text-3xl font-bold text-indigo-600 mb-2">{{ session.duree_execution }}</div>
+                                <div class="text-gray-700 font-medium">Durée</div>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Erreurs et avertissements -->
+                {% if session.rapport_validation.erreurs or session.rapport_validation.avertissements %}
+                    <div class="detail-card p-6">
+                        <h2 class="text-xl font-semibold text-gray-900 mb-6">
+                            <i class="fas fa-exclamation-triangle text-yellow-600 mr-2"></i>
+                            Erreurs et Avertissements
+                        </h2>
+                        
+                        {% if session.rapport_validation.erreurs %}
+                            <div class="mb-6">
+                                <h3 class="text-lg font-medium text-red-700 mb-3">
+                                    <i class="fas fa-times-circle mr-2"></i>
+                                    Erreurs ({{ session.rapport_validation.erreurs|length }})
+                                </h3>
+                                <div class="max-h-64 overflow-y-auto">
+                                    {% for erreur in session.rapport_validation.erreurs|slice:":10" %}
+                                        <div class="error-item">
+                                            <div class="font-medium text-red-800">Ligne {{ erreur.ligne }}</div>
+                                            <ul class="text-sm text-red-700 mt-1">
+                                                {% for msg in erreur.erreurs %}
+                                                    <li>• {{ msg }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </div>
+                                    {% endfor %}
+                                    {% if session.rapport_validation.erreurs|length > 10 %}
+                                        <div class="text-center text-gray-600 mt-4">
+                                            ... et {{ session.rapport_validation.erreurs|length|add:"-10" }} autres erreurs
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endif %}
+                        
+                        {% if session.rapport_validation.avertissements %}
+                            <div>
+                                <h3 class="text-lg font-medium text-yellow-700 mb-3">
+                                    <i class="fas fa-exclamation-triangle mr-2"></i>
+                                    Avertissements ({{ session.rapport_validation.avertissements|length }})
+                                </h3>
+                                <div class="max-h-64 overflow-y-auto">
+                                    {% for avertissement in session.rapport_validation.avertissements|slice:":10" %}
+                                        <div class="warning-item">
+                                            <div class="font-medium text-yellow-800">Ligne {{ avertissement.ligne }}</div>
+                                            <ul class="text-sm text-yellow-700 mt-1">
+                                                {% for msg in avertissement.avertissements %}
+                                                    <li>• {{ msg }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </div>
+                                    {% endfor %}
+                                    {% if session.rapport_validation.avertissements|length > 10 %}
+                                        <div class="text-center text-gray-600 mt-4">
+                                            ... et {{ session.rapport_validation.avertissements|length|add:"-10" }} autres avertissements
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Colonne latérale -->
+            <div class="space-y-6">
+                <!-- Actions -->
+                <div class="detail-card p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Actions</h3>
+                    
+                    <div class="space-y-3">
+                        {% if session.statut == 'initialise' %}
+                            <a href="{% url 'import_export:site_import_analyze' session.pk %}" 
+                               class="action-button w-full text-center block">
+                                <i class="fas fa-search mr-2"></i>
+                                Analyser le fichier
+                            </a>
+                        {% elif session.statut == 'analyse' %}
+                            <a href="{% url 'import_export:site_import_validate' session.pk %}" 
+                               class="action-button w-full text-center block">
+                                <i class="fas fa-check-double mr-2"></i>
+                                Valider les données
+                            </a>
+                        {% elif session.statut == 'validation' and session.nb_erreurs == 0 %}
+                            <a href="{% url 'import_export:site_import_execute' session.pk %}" 
+                               class="action-button w-full text-center block">
+                                <i class="fas fa-play mr-2"></i>
+                                Lancer l'import
+                            </a>
+                        {% endif %}
+                        
+                        {% if session.fichier_rapport %}
+                            <a href="{% url 'import_export:site_import_download_rapport' session.pk %}" 
+                               class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg w-full text-center block transition-colors">
+                                <i class="fas fa-download mr-2"></i>
+                                Télécharger le rapport
+                            </a>
+                        {% endif %}
+                        
+                        {% if session.fichier_erreurs %}
+                            <a href="{% url 'import_export:site_import_download_erreurs' session.pk %}" 
+                               class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg w-full text-center block transition-colors">
+                                <i class="fas fa-download mr-2"></i>
+                                Télécharger les erreurs
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Informations du fichier -->
+                <div class="detail-card p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Fichier source</h3>
+                    
+                    <div class="space-y-3">
+                        <div class="flex items-center">
+                            <i class="fas fa-file-excel text-green-600 mr-3"></i>
+                            <div>
+                                <div class="font-medium text-gray-900">{{ session.fichier_excel.name|default:"Fichier supprimé" }}</div>
+                                <div class="text-sm text-gray-600">Feuille: {{ session.nom_feuille }}</div>
+                            </div>
+                        </div>
+                        
+                        <div class="text-sm text-gray-600">
+                            <div><strong>Ignorer doublons:</strong> {% if session.ignorer_doublons %}Oui{% else %}Non{% endif %}</div>
+                            <div><strong>Mettre à jour existants:</strong> {% if session.mettre_a_jour_existants %}Oui{% else %}Non{% endif %}</div>
+                            <div><strong>Valider coordonnées:</strong> {% if session.valider_coordonnees %}Oui{% else %}Non{% endif %}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Auto-refresh pour les sessions en cours
+{% if not session.est_termine %}
+    setInterval(function() {
+        fetch('{% url "import_export:site_import_api_status" session.pk %}')
+            .then(response => response.json())
+            .then(data => {
+                if (data.est_termine) {
+                    location.reload();
+                }
+            })
+            .catch(error => console.error('Erreur:', error));
+    }, 5000); // Refresh toutes les 5 secondes
+{% endif %}
+</script>
+{% endblock %}

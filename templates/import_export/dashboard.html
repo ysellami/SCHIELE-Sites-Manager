@@ -1,0 +1,313 @@
+{% extends 'base.html' %}
+
+{% block title %}Import/Export - Station FollowUp{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- En-tête -->
+    <div class="bg-gradient-to-r from-indigo-600 to-purple-700 rounded-2xl p-6 text-white">
+        <div class="flex items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-bold">Import/Export</h1>
+                <p class="text-indigo-100 mt-1">Gestion des données et échanges</p>
+            </div>
+            <div class="text-right">
+                <p class="text-indigo-100">{{ "now"|date:"l d F Y" }}</p>
+                <p class="text-sm text-indigo-200">{{ "now"|date:"H:i" }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistiques -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Imports -->
+        <div class="grid grid-cols-2 gap-4 lg:col-span-2">
+            <div class="card-instagram p-6 bg-gradient-to-br from-blue-500 to-blue-600 text-white">
+                <div class="flex items-center">
+                    <div class="p-3 bg-white bg-opacity-20 rounded-full">
+                        <i class="fas fa-download text-2xl"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-blue-100 text-sm">Total Imports</p>
+                        <p class="text-2xl font-bold">{{ import_stats.total_imports }}</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card-instagram p-6 bg-gradient-to-br from-green-500 to-green-600 text-white">
+                <div class="flex items-center">
+                    <div class="p-3 bg-white bg-opacity-20 rounded-full">
+                        <i class="fas fa-check-circle text-2xl"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-green-100 text-sm">Imports Terminés</p>
+                        <p class="text-2xl font-bold">{{ import_stats.imports_termines }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Exports -->
+        <div class="grid grid-cols-2 gap-4 lg:col-span-2">
+            <div class="card-instagram p-6 bg-gradient-to-br from-purple-500 to-purple-600 text-white">
+                <div class="flex items-center">
+                    <div class="p-3 bg-white bg-opacity-20 rounded-full">
+                        <i class="fas fa-upload text-2xl"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-purple-100 text-sm">Total Exports</p>
+                        <p class="text-2xl font-bold">{{ export_stats.total_exports }}</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card-instagram p-6 bg-gradient-to-br from-emerald-500 to-emerald-600 text-white">
+                <div class="flex items-center">
+                    <div class="p-3 bg-white bg-opacity-20 rounded-full">
+                        <i class="fas fa-file-export text-2xl"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-emerald-100 text-sm">Exports Terminés</p>
+                        <p class="text-2xl font-bold">{{ export_stats.exports_termines }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Actions Principales -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Import -->
+        <div class="card-instagram p-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                <i class="fas fa-download mr-2 text-blue-600"></i>
+                Importer des Données
+            </h2>
+            <p class="text-gray-600 mb-4">
+                Importez des données depuis des fichiers Excel, CSV ou JSON
+            </p>
+            
+            <div class="space-y-3 mb-6">
+                <div class="flex items-center text-sm text-gray-600">
+                    <i class="fas fa-check text-green-500 mr-2"></i>
+                    Support Excel (.xlsx), CSV, JSON
+                </div>
+                <div class="flex items-center text-sm text-gray-600">
+                    <i class="fas fa-check text-green-500 mr-2"></i>
+                    Validation automatique des données
+                </div>
+                <div class="flex items-center text-sm text-gray-600">
+                    <i class="fas fa-check text-green-500 mr-2"></i>
+                    Rapport d'erreurs détaillé
+                </div>
+            </div>
+            
+            <div class="flex space-x-3">
+                <a href="{% url 'import_export:create_import' %}" class="btn-primary">
+                    <i class="fas fa-plus mr-2"></i>
+                    Nouvel Import
+                </a>
+                <a href="{% url 'import_export:import_list' %}" class="btn-secondary">
+                    <i class="fas fa-list mr-2"></i>
+                    Historique
+                </a>
+            </div>
+        </div>
+
+        <!-- Export -->
+        <div class="card-instagram p-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                <i class="fas fa-upload mr-2 text-purple-600"></i>
+                Exporter des Données
+            </h2>
+            <p class="text-gray-600 mb-4">
+                Exportez vos données vers différents formats
+            </p>
+            
+            <div class="space-y-3 mb-6">
+                <div class="flex items-center text-sm text-gray-600">
+                    <i class="fas fa-check text-green-500 mr-2"></i>
+                    Excel, CSV, JSON, KML
+                </div>
+                <div class="flex items-center text-sm text-gray-600">
+                    <i class="fas fa-check text-green-500 mr-2"></i>
+                    Filtres personnalisables
+                </div>
+                <div class="flex items-center text-sm text-gray-600">
+                    <i class="fas fa-check text-green-500 mr-2"></i>
+                    Export géographique (KML)
+                </div>
+            </div>
+            
+            <div class="flex space-x-3">
+                <a href="{% url 'import_export:create_export' %}" class="btn-primary">
+                    <i class="fas fa-plus mr-2"></i>
+                    Nouvel Export
+                </a>
+                <a href="{% url 'import_export:export_list' %}" class="btn-secondary">
+                    <i class="fas fa-list mr-2"></i>
+                    Historique
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formats Supportés -->
+    <div class="card-instagram p-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">
+            <i class="fas fa-file-alt mr-2 text-gray-600"></i>
+            Formats Supportés
+        </h2>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Formats Import -->
+            <div>
+                <h3 class="font-medium text-gray-900 mb-3">Import</h3>
+                <div class="space-y-2">
+                    {% for format in formats_import %}
+                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                        <div class="flex items-center">
+                            <i class="fas fa-file text-blue-600 mr-3"></i>
+                            <div>
+                                <p class="font-medium text-gray-900">{{ format.nom }}</p>
+                                <p class="text-sm text-gray-600">{{ format.extension }}</p>
+                            </div>
+                        </div>
+                        <span class="badge badge-blue">Disponible</span>
+                    </div>
+                    {% empty %}
+                    <p class="text-gray-500">Aucun format d'import configuré</p>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <!-- Formats Export -->
+            <div>
+                <h3 class="font-medium text-gray-900 mb-3">Export</h3>
+                <div class="space-y-2">
+                    {% for format in formats_export %}
+                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                        <div class="flex items-center">
+                            <i class="fas fa-file text-purple-600 mr-3"></i>
+                            <div>
+                                <p class="font-medium text-gray-900">{{ format.nom }}</p>
+                                <p class="text-sm text-gray-600">{{ format.extension }}</p>
+                            </div>
+                        </div>
+                        <span class="badge badge-purple">Disponible</span>
+                    </div>
+                    {% empty %}
+                    <p class="text-gray-500">Aucun format d'export configuré</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Activité Récente -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Imports Récents -->
+        <div class="card-instagram p-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                <i class="fas fa-clock mr-2 text-blue-600"></i>
+                Imports Récents
+            </h2>
+            <div class="space-y-3">
+                {% for import_job in imports_recents %}
+                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <div class="flex-1">
+                        <p class="font-medium text-gray-900">{{ import_job.nom|truncatechars:30 }}</p>
+                        <p class="text-sm text-gray-600">{{ import_job.get_type_donnees_display }}</p>
+                        <p class="text-xs text-gray-500">{{ import_job.date_creation|date:"d/m/Y H:i" }}</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="badge badge-{{ import_job.get_statut_color }}">
+                            {{ import_job.get_statut_display }}
+                        </span>
+                        <a href="{% url 'import_export:import_detail' import_job.pk %}" class="text-blue-600 hover:text-blue-800">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center py-4 text-gray-500">
+                    <p>Aucun import récent</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Exports Récents -->
+        <div class="card-instagram p-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                <i class="fas fa-clock mr-2 text-purple-600"></i>
+                Exports Récents
+            </h2>
+            <div class="space-y-3">
+                {% for export_job in exports_recents %}
+                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <div class="flex-1">
+                        <p class="font-medium text-gray-900">{{ export_job.nom|truncatechars:30 }}</p>
+                        <p class="text-sm text-gray-600">{{ export_job.get_type_donnees_display }}</p>
+                        <p class="text-xs text-gray-500">{{ export_job.date_creation|date:"d/m/Y H:i" }}</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="badge badge-{{ export_job.get_statut_color }}">
+                            {{ export_job.get_statut_display }}
+                        </span>
+                        <a href="{% url 'import_export:export_detail' export_job.pk %}" class="text-purple-600 hover:text-purple-800">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center py-4 text-gray-500">
+                    <p>Aucun export récent</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Informations Système -->
+    <div class="card-instagram p-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">
+            <i class="fas fa-info-circle mr-2 text-gray-600"></i>
+            Informations Système
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="text-center">
+                <div class="inline-flex items-center justify-center w-12 h-12 bg-green-100 rounded-full mb-3">
+                    <i class="fas fa-file-excel text-green-600"></i>
+                </div>
+                <p class="font-medium text-gray-900">Support Excel</p>
+                <p class="text-sm text-gray-600">
+                    {% if excel_available %}
+                        <span class="text-green-600">✓ Disponible</span>
+                    {% else %}
+                        <span class="text-red-600">✗ Non disponible</span>
+                    {% endif %}
+                </p>
+            </div>
+            <div class="text-center">
+                <div class="inline-flex items-center justify-center w-12 h-12 bg-blue-100 rounded-full mb-3">
+                    <i class="fas fa-file-csv text-blue-600"></i>
+                </div>
+                <p class="font-medium text-gray-900">Support CSV</p>
+                <p class="text-sm text-gray-600">
+                    <span class="text-green-600">✓ Toujours disponible</span>
+                </p>
+            </div>
+            <div class="text-center">
+                <div class="inline-flex items-center justify-center w-12 h-12 bg-purple-100 rounded-full mb-3">
+                    <i class="fas fa-map-marked-alt text-purple-600"></i>
+                </div>
+                <p class="font-medium text-gray-900">Export KML</p>
+                <p class="text-sm text-gray-600">
+                    <span class="text-green-600">✓ Disponible</span>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

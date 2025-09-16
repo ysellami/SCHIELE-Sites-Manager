@@ -1,0 +1,120 @@
+<div class="kanban-card priority-{{ task.priorite|default:'normale' }}" 
+     draggable="true"
+     data-task-id="{{ task.id }}"
+     data-current-status="{{ task.statut }}"
+     hx-post="{% url 'tasks:move' %}"
+     hx-trigger="dragend"
+     hx-vals='{"task_id": "{{ task.id }}"}'
+     hx-swap="none">
+    
+    <div class="flex items-start justify-between mb-2">
+        {% if task.priorite == 'critique' %}
+            <span class="badge badge-red text-xs">Critique</span>
+        {% elif task.priorite == 'haute' %}
+            <span class="badge badge-red text-xs">Haute</span>
+        {% elif task.priorite == 'normale' %}
+            <span class="badge badge-blue text-xs">Normale</span>
+        {% elif task.priorite == 'basse' %}
+            <span class="badge badge-green text-xs">Basse</span>
+        {% else %}
+            <span class="badge badge-gray text-xs">{{ task.get_priorite_display }}</span>
+        {% endif %}
+        
+        <div class="flex items-center space-x-1">
+            <a href="{% url 'tasks:detail' task.id %}" class="btn-icon text-xs" title="Voir détails">
+                <i class="fas fa-eye"></i>
+            </a>
+            <a href="{% url 'tasks:edit' task.id %}" class="btn-icon text-xs" title="Modifier">
+                <i class="fas fa-edit"></i>
+            </a>
+            <div class="relative group">
+                <button class="btn-icon text-xs" title="Options">
+                    <i class="fas fa-ellipsis-h"></i>
+                </button>
+                <div class="absolute right-0 top-6 bg-white border border-gray-200 rounded-lg shadow-lg py-1 hidden group-hover:block z-10">
+                    <a href="{% url 'tasks:delete' task.id %}" class="block px-3 py-1 text-xs text-red-600 hover:bg-red-50">
+                        <i class="fas fa-trash mr-1"></i>Supprimer
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <h4 class="font-medium text-gray-900 mb-2">{{ task.titre }}</h4>
+    
+    {% if task.description %}
+    <p class="text-sm text-gray-600 mb-3 line-clamp-2">{{ task.description|truncatewords:15 }}</p>
+    {% endif %}
+    
+    <div class="flex items-center justify-between text-xs text-gray-500 mb-3">
+        <div class="flex items-center">
+            <i class="fas fa-map-marker-alt mr-1"></i>
+            {{ task.site.code_station|default:"Aucun site" }}
+        </div>
+        {% if task.date_echeance %}
+        <div class="flex items-center {% if task.date_echeance < today and task.statut != 'terminee' %}text-red-500{% endif %}">
+            <i class="fas fa-calendar mr-1"></i>
+            {{ task.date_echeance|date:"d M" }}
+        </div>
+        {% endif %}
+    </div>
+    
+    {% if task.avancement > 0 and task.statut != 'terminee' %}
+    <div class="mb-3">
+        <div class="flex justify-between text-xs text-gray-600 mb-1">
+            <span>Progression</span>
+            <span>{{ task.avancement }}%</span>
+        </div>
+        <div class="w-full bg-gray-200 rounded-full h-2">
+            <div class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: {{ task.avancement }}%"></div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <div class="flex items-center justify-between">
+        {% if task.assignee %}
+        <div class="flex items-center">
+            <img class="h-6 w-6 avatar-round" 
+                 src="https://via.placeholder.com/24x24/{{ task.assignee.id|add:100000|stringformat:'x' }}/ffffff?text={{ task.assignee.first_name|first }}{{ task.assignee.last_name|first }}" 
+                 alt="{{ task.assignee.get_full_name }}"
+                 title="{{ task.assignee.get_full_name }}">
+        </div>
+        {% else %}
+        <div class="flex items-center">
+            <div class="h-6 w-6 bg-gray-300 rounded-full flex items-center justify-center">
+                <i class="fas fa-user text-xs text-gray-500"></i>
+            </div>
+        </div>
+        {% endif %}
+        
+        <div class="flex items-center space-x-2 text-xs text-gray-500">
+            {% if task.categorie %}
+            <div class="flex items-center" title="{{ task.categorie.nom }}">
+                <i class="fas fa-tag mr-1"></i>
+                {{ task.categorie.nom|truncatechars:10 }}
+            </div>
+            {% endif %}
+            
+            {% if task.documents.count > 0 %}
+            <div class="flex items-center" title="{{ task.documents.count }} document(s)">
+                <i class="fas fa-paperclip mr-1"></i>
+                {{ task.documents.count }}
+            </div>
+            {% endif %}
+            
+            {% if task.commentaires.count > 0 %}
+            <div class="flex items-center" title="{{ task.commentaires.count }} commentaire(s)">
+                <i class="fas fa-comment mr-1"></i>
+                {{ task.commentaires.count }}
+            </div>
+            {% endif %}
+            
+            {% if task.date_echeance < today and task.statut != 'terminee' %}
+            <div class="flex items-center text-red-500" title="En retard">
+                <i class="fas fa-exclamation-triangle mr-1"></i>
+                Retard
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>

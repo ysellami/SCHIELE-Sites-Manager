@@ -1,0 +1,16 @@
+from django.urls import path
+from . import views
+
+app_name = 'sites'
+
+urlpatterns = [
+    path('', views.site_list_filtered, name='list'),
+    path('filtered/', views.site_list_filtered, name='list_filtered'),
+    path('export/', views.site_export, name='export'),
+    path('create/', views.site_create, name='create'),
+    path('<int:pk>/', views.site_detail, name='detail'),
+    path('<int:pk>/complete/', views.site_detail_complete, name='detail_complete'),
+    path('<int:pk>/edit/', views.site_edit, name='edit'),
+    path('<int:pk>/delete/', views.site_delete, name='delete'),
+    path('map/', views.site_map, name='map'),
+]

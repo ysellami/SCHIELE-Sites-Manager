@@ -1,0 +1,640 @@
+{% extends 'base.html' %}
+
+{% block title %}Cartographie - Station FollowUp{% endblock %}
+
+{% block extra_css %}
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    #map {
+        height: 600px;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+    
+    .map-controls {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        z-index: 1000;
+        background: white;
+        border-radius: 12px;
+        padding: 16px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        min-width: 250px;
+    }
+    
+    .legend-item {
+        display: flex;
+        align-items: center;
+        margin-bottom: 8px;
+    }
+    
+    .legend-color {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        margin-right: 8px;
+    }
+    
+    .site-popup {
+        min-width: 200px;
+    }
+    
+    .site-popup h3 {
+        margin: 0 0 8px 0;
+        font-size: 16px;
+        font-weight: 600;
+    }
+    
+    .site-popup .info-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 4px;
+        font-size: 14px;
+    }
+    
+    .progress-bar-mini {
+        width: 100%;
+        height: 6px;
+        background-color: #e5e7eb;
+        border-radius: 3px;
+        overflow: hidden;
+        margin: 8px 0;
+    }
+    
+    .progress-fill-mini {
+        height: 100%;
+        transition: width 0.3s ease;
+    }
+
+    /* Styles pour les statistiques harmonisées avec la vue filtrée complète */
+    .stats-bar {
+        background: #f8fafc;
+        padding: 2rem;
+        border-bottom: 1px solid #e2e8f0;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        max-width: 100%;
+        margin-bottom: 1.5rem;
+    }
+
+    /* Responsive grid pour les statistiques */
+    @media (min-width: 768px) and (max-width: 1199px) {
+        .stats-bar {
+            grid-template-columns: repeat(3, 1fr);
+        }
+    }
+
+    @media (min-width: 1200px) {
+        .stats-bar {
+            grid-template-columns: repeat(5, 1fr);
+        }
+    }
+
+    .stat-item {
+        background: white;
+        border-radius: 16px;
+        padding: 1.5rem;
+        text-align: center;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        border: 1px solid #e2e8f0;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stat-item::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--stat-color);
+        border-radius: 16px 16px 0 0;
+    }
+
+    .stat-item:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 24px -4px rgba(0, 0, 0, 0.15);
+    }
+
+    .stat-number {
+        font-size: 2.25rem;
+        font-weight: 800;
+        margin-bottom: 0.5rem;
+        color: var(--stat-color);
+        line-height: 1;
+    }
+
+    .stat-label {
+        font-size: 0.875rem;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        font-weight: 600;
+        margin: 0;
+    }
+
+    /* Variables CSS pour les couleurs */
+    .stat-item.stat-total { --stat-color: #6366f1; }
+    .stat-item.stat-operationnels { --stat-color: #10b981; }
+    .stat-item.stat-en-cours { --stat-color: #f59e0b; }
+    .stat-item.stat-problemes { --stat-color: #dc2626; }
+    .stat-item.stat-mise-en-service { --stat-color: #059669; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- En-tête -->
+    <div class="flex justify-between items-center">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900">Cartographie des Sites</h1>
+            <p class="text-gray-600 mt-1">Localisation et statut des stations ONEE</p>
+        </div>
+        <div class="flex space-x-3">
+            <button class="btn-secondary" onclick="toggleClusters()">
+                <i class="fas fa-layer-group mr-2"></i>
+                Clustering
+            </button>
+            <button class="btn-secondary" onclick="exportKML()">
+                <i class="fas fa-download mr-2"></i>
+                Export KML
+            </button>
+            <button class="btn-primary" onclick="centerMap()">
+                <i class="fas fa-crosshairs mr-2"></i>
+                Centrer
+            </button>
+        </div>
+    </div>
+    
+    <!-- Statistics Bar -->
+    <div class="stats-bar">
+        <div class="stat-item stat-total">
+            <div class="stat-number">{{ stats.total|default:0 }}</div>
+            <div class="stat-label">Total Sites</div>
+        </div>
+        <div class="stat-item stat-operationnels">
+            <div class="stat-number">{{ stats.operationnels|default:0 }}</div>
+            <div class="stat-label">Opérationnels</div>
+        </div>
+        <div class="stat-item stat-en-cours">
+            <div class="stat-number">{{ stats.en_cours|default:0 }}</div>
+            <div class="stat-label">En Cours</div>
+        </div>
+        <div class="stat-item stat-problemes">
+            <div class="stat-number">{{ stats.problemes|default:0 }}</div>
+            <div class="stat-label">Problèmes</div>
+        </div>
+        <div class="stat-item stat-mise-en-service">
+            <div class="stat-number">{{ stats.mise_en_service|default:0 }}</div>
+            <div class="stat-label">Mise en Service</div>
+        </div>
+    </div>
+    
+    <!-- Carte principale -->
+    <div class="card-instagram p-0 relative">
+        <!-- Contrôles de la carte -->
+        <div class="map-controls">
+            <h3 class="font-semibold text-gray-900 mb-3">Légende</h3>
+            
+            <!-- Légende par statut -->
+            <div class="mb-4">
+                <h4 class="text-sm font-medium text-gray-700 mb-2">Statut</h4>
+                <div class="legend-item">
+                    <div class="legend-color bg-green-500"></div>
+                    <span class="text-sm text-gray-600">Opérationnel (89)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color bg-blue-500"></div>
+                    <span class="text-sm text-gray-600">En cours (57)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color bg-yellow-500"></div>
+                    <span class="text-sm text-gray-600">En préparation (23)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color bg-red-500"></div>
+                    <span class="text-sm text-gray-600">Problème (17)</span>
+                </div>
+            </div>
+            
+            <!-- Légende par type -->
+            <div class="mb-4">
+                <h4 class="text-sm font-medium text-gray-700 mb-2">Type</h4>
+                <div class="legend-item">
+                    <i class="fas fa-tint text-blue-600 mr-2"></i>
+                    <span class="text-sm text-gray-600">Dessalement</span>
+                </div>
+                <div class="legend-item">
+                    <i class="fas fa-filter text-green-600 mr-2"></i>
+                    <span class="text-sm text-gray-600">Déminéralisation</span>
+                </div>
+            </div>
+            
+            <!-- Filtres -->
+            <div>
+                <h4 class="text-sm font-medium text-gray-700 mb-2">Filtres</h4>
+                <div class="space-y-2">
+                    <label class="flex items-center">
+                        <input type="checkbox" class="mr-2" checked onchange="toggleLayer('dessalement')">
+                        <span class="text-sm text-gray-600">Dessalement</span>
+                    </label>
+                    <label class="flex items-center">
+                        <input type="checkbox" class="mr-2" checked onchange="toggleLayer('demineralisation')">
+                        <span class="text-sm text-gray-600">Déminéralisation</span>
+                    </label>
+                    <label class="flex items-center">
+                        <input type="checkbox" class="mr-2" checked onchange="toggleLayer('retard')">
+                        <span class="text-sm text-gray-600">Sites en retard</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Carte Leaflet -->
+        <div id="map"></div>
+    </div>
+    
+    <!-- Informations détaillées -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Sites par région -->
+        <div class="card-instagram p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                <i class="fas fa-chart-pie mr-2 text-blue-600"></i>
+                Répartition par région
+            </h3>
+            <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-gray-600">Casablanca-Settat</span>
+                    <div class="flex items-center">
+                        <div class="w-24 bg-gray-200 rounded-full h-2 mr-3">
+                            <div class="bg-blue-600 h-2 rounded-full" style="width: 35%"></div>
+                        </div>
+                        <span class="font-medium text-gray-900">57</span>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-gray-600">Rabat-Salé-Kénitra</span>
+                    <div class="flex items-center">
+                        <div class="w-24 bg-gray-200 rounded-full h-2 mr-3">
+                            <div class="bg-green-600 h-2 rounded-full" style="width: 28%"></div>
+                        </div>
+                        <span class="font-medium text-gray-900">46</span>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-gray-600">Marrakech-Safi</span>
+                    <div class="flex items-center">
+                        <div class="w-24 bg-gray-200 rounded-full h-2 mr-3">
+                            <div class="bg-yellow-600 h-2 rounded-full" style="width: 20%"></div>
+                        </div>
+                        <span class="font-medium text-gray-900">33</span>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-gray-600">Autres régions</span>
+                    <div class="flex items-center">
+                        <div class="w-24 bg-gray-200 rounded-full h-2 mr-3">
+                            <div class="bg-purple-600 h-2 rounded-full" style="width: 17%"></div>
+                        </div>
+                        <span class="font-medium text-gray-900">27</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sites récents -->
+        <div class="card-instagram p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                <i class="fas fa-clock mr-2 text-green-600"></i>
+                Dernières mises à jour
+            </h3>
+            <div class="space-y-4">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                        <i class="fas fa-tint text-blue-600"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div class="font-medium text-gray-900">DESS_CASA_001</div>
+                        <div class="text-sm text-gray-500">Avancement mis à jour: 65%</div>
+                    </div>
+                    <div class="text-xs text-gray-400">Il y a 2h</div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                        <i class="fas fa-filter text-green-600"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div class="font-medium text-gray-900">DEMIN_RABAT_002</div>
+                        <div class="text-sm text-gray-500">Statut: Mise en service</div>
+                    </div>
+                    <div class="text-xs text-gray-400">Il y a 4h</div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-yellow-100 rounded-full flex items-center justify-center">
+                        <i class="fas fa-exclamation-triangle text-yellow-600"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div class="font-medium text-gray-900">DESS_AGADIR_003</div>
+                        <div class="text-sm text-gray-500">Alerte: Retard de livraison</div>
+                    </div>
+                    <div class="text-xs text-gray-400">Il y a 6h</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// Variables globales
+let map;
+let sitesLayer;
+let currentFilters = {
+    statut: '{{ current_filters.statut }}',
+    type: '{{ current_filters.type }}',
+    region: '{{ current_filters.region }}'
+};
+
+// Initialisation de la carte
+function initMap() {
+    map = L.map('map').setView([31.7917, -7.0926], 6); // Centré sur le Maroc
+
+    // Couches de base
+    const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors',
+        maxZoom: 19
+    });
+
+    const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: '© Esri',
+        maxZoom: 19
+    });
+
+    // Ajouter la couche par défaut
+    osmLayer.addTo(map);
+
+    // Contrôle des couches
+    const baseLayers = {
+        "OpenStreetMap": osmLayer,
+        "Satellite": satelliteLayer
+    };
+
+    L.control.layers(baseLayers).addTo(map);
+
+    // Charger les sites
+    loadSites();
+}
+
+// Charger les sites depuis l'API
+function loadSites() {
+    const params = new URLSearchParams();
+    if (currentFilters.statut) params.append('statut', currentFilters.statut);
+    if (currentFilters.type) params.append('type', currentFilters.type);
+    if (currentFilters.region) params.append('region', currentFilters.region);
+
+    const url = `/maps/api/sites.geojson?${params.toString()}`;
+
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            displaySites(data);
+            updateStats(data.metadata);
+        })
+        .catch(error => {
+            console.error('Erreur lors du chargement des sites:', error);
+            showNotification('Erreur lors du chargement des sites', 'error');
+        });
+}
+
+// Afficher les sites sur la carte
+function displaySites(geojsonData) {
+    // Supprimer la couche existante
+    if (sitesLayer) {
+        map.removeLayer(sitesLayer);
+    }
+
+    // Créer la nouvelle couche
+    sitesLayer = L.geoJSON(geojsonData, {
+        pointToLayer: function(feature, latlng) {
+            const props = feature.properties;
+
+            // Créer un marqueur personnalisé
+            const marker = L.circleMarker(latlng, {
+                radius: getMarkerSize(props.avancement),
+                fillColor: props.color,
+                color: '#ffffff',
+                weight: 2,
+                opacity: 1,
+                fillOpacity: 0.8
+            });
+
+            // Ajouter une animation au survol
+            marker.on('mouseover', function() {
+                this.setStyle({
+                    radius: this.options.radius + 3,
+                    weight: 3
+                });
+            });
+
+            marker.on('mouseout', function() {
+                this.setStyle({
+                    radius: this.options.radius - 3,
+                    weight: 2
+                });
+            });
+
+            return marker;
+        },
+        onEachFeature: function(feature, layer) {
+            const props = feature.properties;
+
+            // Contenu du popup
+            const popupContent = createPopupContent(props);
+            layer.bindPopup(popupContent, {
+                maxWidth: 300,
+                className: 'custom-popup'
+            });
+
+            // Tooltip au survol
+            layer.bindTooltip(`
+                <strong>${props.code}</strong><br>
+                ${props.nom}<br>
+                <span style="color: ${props.color}">${props.statut_display}</span>
+            `, {
+                permanent: false,
+                direction: 'top',
+                offset: [0, -10]
+            });
+        }
+    }).addTo(map);
+
+    // Ajuster la vue pour inclure tous les sites
+    if (geojsonData.features.length > 0) {
+        map.fitBounds(sitesLayer.getBounds(), { padding: [20, 20] });
+    }
+}
+
+// Créer le contenu du popup
+function createPopupContent(props) {
+    const progressColor = props.color;
+    const typeIcon = props.icon === 'tint' ? 'fas fa-tint' : 'fas fa-filter';
+
+    return `
+        <div class="site-popup">
+            <div class="flex items-center mb-2">
+                <i class="${typeIcon} text-lg mr-2" style="color: ${props.color}"></i>
+                <h3 class="font-bold">${props.code}</h3>
+            </div>
+            <p class="text-gray-600 mb-3">${props.nom}</p>
+
+            <div class="space-y-2 text-sm">
+                <div class="info-row">
+                    <span class="text-gray-600">Type:</span>
+                    <span class="font-medium">${props.type_display}</span>
+                </div>
+                <div class="info-row">
+                    <span class="text-gray-600">Statut:</span>
+                    <span class="font-medium" style="color: ${props.color}">${props.statut_display}</span>
+                </div>
+                <div class="info-row">
+                    <span class="text-gray-600">Capacité:</span>
+                    <span class="font-medium">${parseFloat(props.capacite).toLocaleString()} m³/j</span>
+                </div>
+                <div class="info-row">
+                    <span class="text-gray-600">Budget:</span>
+                    <span class="font-medium">${parseFloat(props.budget).toLocaleString()} MAD</span>
+                </div>
+                ${props.responsable ? `
+                <div class="info-row">
+                    <span class="text-gray-600">Responsable:</span>
+                    <span class="font-medium">${props.responsable}</span>
+                </div>
+                ` : ''}
+            </div>
+
+            <div class="mt-3">
+                <div class="flex justify-between text-xs text-gray-600 mb-1">
+                    <span>Avancement</span>
+                    <span>${props.avancement}%</span>
+                </div>
+                <div class="progress-bar-mini">
+                    <div class="progress-fill-mini" style="width: ${props.avancement}%; background-color: ${progressColor}"></div>
+                </div>
+            </div>
+
+            <div class="mt-3 pt-2 border-t border-gray-200">
+                <a href="${props.url}" class="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                    Voir les détails →
+                </a>
+            </div>
+        </div>
+    `;
+}
+
+// Obtenir la taille du marqueur selon l'avancement
+function getMarkerSize(avancement) {
+    if (avancement >= 80) return 12;
+    if (avancement >= 50) return 10;
+    if (avancement >= 20) return 8;
+    return 6;
+}
+
+// Mettre à jour les statistiques
+function updateStats(metadata) {
+    if (metadata && metadata.count !== undefined) {
+        // Mettre à jour le compteur de sites
+        const countElement = document.querySelector('.sites-count');
+        if (countElement) {
+            countElement.textContent = metadata.count;
+        }
+    }
+}
+
+// Afficher une notification
+function showNotification(message, type = 'info') {
+    // Créer l'élément de notification
+    const notification = document.createElement('div');
+    notification.className = `fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg max-w-sm ${
+        type === 'error' ? 'bg-red-500 text-white' :
+        type === 'success' ? 'bg-green-500 text-white' :
+        'bg-blue-500 text-white'
+    }`;
+    notification.innerHTML = `
+        <div class="flex items-center">
+            <i class="fas fa-${type === 'error' ? 'exclamation-triangle' : type === 'success' ? 'check' : 'info-circle'} mr-2"></i>
+            <span>${message}</span>
+        </div>
+    `;
+
+    document.body.appendChild(notification);
+
+    // Supprimer après 3 secondes
+    setTimeout(() => {
+        notification.remove();
+    }, 3000);
+}
+
+// Fonctions de contrôle
+function centerMap() {
+    map.setView([31.7917, -7.0926], 6);
+    showNotification('Carte centrée sur le Maroc', 'success');
+}
+
+function toggleClusters() {
+    showNotification('Fonctionnalité de clustering à implémenter', 'info');
+}
+
+function exportKML() {
+    const params = new URLSearchParams();
+    if (currentFilters.statut) params.append('statut', currentFilters.statut);
+    if (currentFilters.type) params.append('type', currentFilters.type);
+    if (currentFilters.region) params.append('region', currentFilters.region);
+
+    const url = `/maps/export/kml/?${params.toString()}`;
+    window.open(url, '_blank');
+    showNotification('Export KML en cours...', 'info');
+}
+
+function toggleLayer(layer) {
+    // Mettre à jour les filtres
+    if (layer === 'dessalement') {
+        currentFilters.type = currentFilters.type === 'dessalement' ? '' : 'dessalement';
+    } else if (layer === 'demineralisation') {
+        currentFilters.type = currentFilters.type === 'demineralisation' ? '' : 'demineralisation';
+    }
+
+    // Recharger les sites
+    loadSites();
+}
+
+// Appliquer les filtres
+function applyFilters() {
+    const statutSelect = document.querySelector('select[name="statut"]');
+    const typeSelect = document.querySelector('select[name="type"]');
+    const regionSelect = document.querySelector('select[name="region"]');
+
+    if (statutSelect) currentFilters.statut = statutSelect.value;
+    if (typeSelect) currentFilters.type = typeSelect.value;
+    if (regionSelect) currentFilters.region = regionSelect.value;
+
+    loadSites();
+}
+
+// Initialiser la carte au chargement de la page
+document.addEventListener('DOMContentLoaded', function() {
+    initMap();
+
+    // Ajouter les écouteurs d'événements pour les filtres
+    const filterInputs = document.querySelectorAll('input[type="checkbox"], select');
+    filterInputs.forEach(input => {
+        input.addEventListener('change', applyFilters);
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,319 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ site.code_station }} - Station FollowUp{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- En-tête du site -->
+    <div class="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-2xl p-6 text-white">
+        <div class="flex items-center justify-between">
+            <div>
+                <div class="flex items-center space-x-3 mb-2">
+                    <div class="w-12 h-12 bg-white bg-opacity-20 rounded-xl flex items-center justify-center">
+                        {% if site.type_de_traitement == 'dessalement' %}
+                            <i class="fas fa-tint text-2xl"></i>
+                        {% else %}
+                            <i class="fas fa-filter text-2xl"></i>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <h1 class="text-3xl font-bold">{{ site.code_station }}</h1>
+                        <p class="text-blue-100">{{ site.libelle }}</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4 text-sm text-blue-100">
+                    <span><i class="fas fa-map-marker-alt mr-1"></i>{{ site.province }}, {{ site.region }}</span>
+                    <span><i class="fas fa-calendar mr-1"></i>Créé le {{ site.created_at|date:"d/m/Y" }}</span>
+                </div>
+            </div>
+            <div class="text-right">
+                <div class="mb-2">
+                    {% if site.statut == 'livre' %}
+                        <span class="badge bg-green-500 text-white px-3 py-1 rounded-full">{{ site.get_statut_display }}</span>
+                    {% elif site.statut == 'en_execution' %}
+                        <span class="badge bg-blue-500 text-white px-3 py-1 rounded-full">{{ site.get_statut_display }}</span>
+                    {% elif site.statut == 'en_preparation' %}
+                        <span class="badge bg-yellow-500 text-white px-3 py-1 rounded-full">{{ site.get_statut_display }}</span>
+                    {% else %}
+                        <span class="badge bg-gray-500 text-white px-3 py-1 rounded-full">{{ site.get_statut_display }}</span>
+                    {% endif %}
+                </div>
+                <div class="flex space-x-2">
+                    <button class="btn-secondary text-sm">
+                        <i class="fas fa-edit mr-1"></i>
+                        Modifier
+                    </button>
+                    <button class="btn-secondary text-sm">
+                        <i class="fas fa-map-marker-alt mr-1"></i>
+                        Localiser
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Barre de progression -->
+        <div class="mt-4">
+            <div class="flex justify-between text-sm mb-1">
+                <span>Avancement du projet</span>
+                <span>{{ site.avancement }}%</span>
+            </div>
+            <div class="w-full bg-white bg-opacity-20 rounded-full h-3">
+                <div class="bg-white h-3 rounded-full transition-all duration-300" style="width: {{ site.avancement }}%"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Informations principales -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Informations générales -->
+        <div class="lg:col-span-2 space-y-6">
+            <!-- Détails techniques -->
+            <div class="card-instagram p-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                    <i class="fas fa-cogs mr-2 text-blue-600"></i>
+                    Informations techniques
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-sm font-medium text-gray-600">Type de traitement</label>
+                        <p class="text-gray-900">{{ site.get_type_de_traitement_display }}</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-600">Capacité nominale</label>
+                        <p class="text-gray-900">{{ site.capacite_en_lps|floatformat:2 }} L/s</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-600">Région</label>
+                        <p class="text-gray-900">{{ site.region }}</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-600">Province</label>
+                        <p class="text-gray-900">{{ site.province|default:"Non spécifiée" }}</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-600">Province</label>
+                        <p class="text-gray-900">{{ site.province }}</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-600">Responsable</label>
+                        <p class="text-gray-900">
+                            {% if site.responsable_site %}
+                                <div class="flex items-center">
+                                    <img class="h-6 w-6 avatar-round mr-2" src="https://via.placeholder.com/24x24/3b82f6/ffffff?text={{ site.responsable_site.first_name|first }}{{ site.responsable_site.last_name|first }}" alt="">
+                                    {{ site.responsable_site.get_full_name }}
+                                </div>
+                            {% else %}
+                                Non assigné
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+                
+                {% if site.description_technique %}
+                <div class="mt-4">
+                    <label class="text-sm font-medium text-gray-600">Description technique</label>
+                    <p class="text-gray-900 mt-1">{{ site.description_technique }}</p>
+                </div>
+                {% endif %}
+                
+                {% if site.specifications_techniques %}
+                <div class="mt-4">
+                    <label class="text-sm font-medium text-gray-600">Spécifications techniques</label>
+                    <p class="text-gray-900 mt-1">{{ site.specifications_techniques }}</p>
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- Planning -->
+            <div class="card-instagram p-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                    <i class="fas fa-calendar-alt mr-2 text-green-600"></i>
+                    Planning
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-sm font-medium text-gray-600">Début contractuel</label>
+                        <p class="text-gray-900">{{ site.date_debut_contractuelle|date:"d/m/Y"|default:"Non défini" }}</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-600">Fin contractuelle</label>
+                        <p class="text-gray-900">{{ site.date_de_fin_contractuelle|date:"d/m/Y"|default:"Non défini" }}</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-600">Début réel</label>
+                        <p class="text-gray-900">{{ site.date_debut_reelle|date:"d/m/Y"|default:"Non commencé" }}</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-600">Fin réelle</label>
+                        <p class="text-gray-900">{{ site.date_fin_reelle|date:"d/m/Y"|default:"En cours" }}</p>
+                    </div>
+                </div>
+                
+                <!-- Timeline visuelle -->
+                <div class="mt-6">
+                    <div class="relative">
+                        <div class="absolute inset-0 flex items-center">
+                            <div class="w-full border-t border-gray-300"></div>
+                        </div>
+                        <div class="relative flex justify-between">
+                            <div class="bg-white px-2">
+                                <div class="w-3 h-3 bg-blue-500 rounded-full"></div>
+                                <div class="text-xs text-gray-500 mt-1">Début</div>
+                            </div>
+                            <div class="bg-white px-2">
+                                <div class="w-3 h-3 bg-yellow-500 rounded-full"></div>
+                                <div class="text-xs text-gray-500 mt-1">{{ site.avancement }}%</div>
+                            </div>
+                            <div class="bg-white px-2">
+                                <div class="w-3 h-3 {% if site.statut == 'livre' %}bg-green-500{% else %}bg-gray-300{% endif %} rounded-full"></div>
+                                <div class="text-xs text-gray-500 mt-1">Fin</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Informations financières -->
+            <div class="card-instagram p-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                    <i class="fas fa-coins mr-2 text-yellow-600"></i>
+                    Informations financières
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="text-center p-4 bg-blue-50 rounded-lg">
+                        <div class="text-2xl font-bold text-blue-600">{{ site.budget_previsionnel|floatformat:2 }}</div>
+                        <div class="text-sm text-gray-600">Budget prévisionnel (MAD)</div>
+                    </div>
+                    <div class="text-center p-4 bg-green-50 rounded-lg">
+                        <div class="text-2xl font-bold text-green-600">{{ site.montant_facture|floatformat:2|default:"0.00" }}</div>
+                        <div class="text-sm text-gray-600">Montant facturé (MAD)</div>
+                    </div>
+                    <div class="text-center p-4 bg-purple-50 rounded-lg">
+                        <div class="text-2xl font-bold text-purple-600">{{ site.montant_paye|floatformat:2|default:"0.00" }}</div>
+                        <div class="text-sm text-gray-600">Montant payé (MAD)</div>
+                    </div>
+                </div>
+                
+                <!-- Barres de progression financière -->
+                <div class="mt-4 space-y-3">
+                    <div>
+                        <div class="flex justify-between text-sm text-gray-600 mb-1">
+                            <span>Taux de facturation</span>
+                            <span>
+                                {% if site.budget_previsionnel and site.montant_facture %}
+                                    {% widthratio site.montant_facture site.budget_previsionnel 100 %}%
+                                {% else %}
+                                    0%
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2">
+                            <div class="bg-green-600 h-2 rounded-full" style="width: {% if site.budget_previsionnel and site.montant_facture %}{% widthratio site.montant_facture site.budget_previsionnel 100 %}{% else %}0{% endif %}%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-sm text-gray-600 mb-1">
+                            <span>Taux d'encaissement</span>
+                            <span>
+                                {% if site.montant_facture and site.montant_paye %}
+                                    {% widthratio site.montant_paye site.montant_facture 100 %}%
+                                {% else %}
+                                    0%
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2">
+                            <div class="bg-purple-600 h-2 rounded-full" style="width: {% if site.montant_facture and site.montant_paye %}{% widthratio site.montant_paye site.montant_facture 100 %}{% else %}0{% endif %}%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sidebar -->
+        <div class="space-y-6">
+            <!-- Actions rapides -->
+            <div class="card-instagram p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">Actions rapides</h3>
+                <div class="space-y-3">
+                    <button class="w-full btn-primary text-left">
+                        <i class="fas fa-tasks mr-2"></i>
+                        Créer une tâche
+                    </button>
+                    <button class="w-full btn-secondary text-left">
+                        <i class="fas fa-file-upload mr-2"></i>
+                        Ajouter un document
+                    </button>
+                    <button class="w-full btn-secondary text-left">
+                        <i class="fas fa-file-invoice mr-2"></i>
+                        Nouvelle facture
+                    </button>
+                    <button class="w-full btn-secondary text-left">
+                        <i class="fas fa-chart-line mr-2"></i>
+                        Voir les KPIs
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Tâches récentes -->
+            <div class="card-instagram p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                    <i class="fas fa-tasks mr-2 text-purple-600"></i>
+                    Tâches récentes
+                </h3>
+                {% if taches %}
+                    <div class="space-y-3">
+                        {% for tache in taches %}
+                        <div class="flex items-center space-x-3 p-2 hover:bg-gray-50 rounded-lg">
+                            <div class="w-2 h-2 rounded-full 
+                                {% if tache.priorite == 'critique' %}bg-red-500
+                                {% elif tache.priorite == 'haute' %}bg-orange-500
+                                {% elif tache.priorite == 'normale' %}bg-blue-500
+                                {% else %}bg-green-500{% endif %}">
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-medium text-gray-900 truncate">{{ tache.titre }}</p>
+                                <p class="text-xs text-gray-500">{{ tache.get_statut_display }}</p>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="mt-4">
+                        <a href="{% url 'tasks:list' %}?site={{ site.id }}" class="text-sm text-blue-600 hover:text-blue-800">
+                            Voir toutes les tâches →
+                        </a>
+                    </div>
+                {% else %}
+                    <p class="text-gray-500 text-sm">Aucune tâche pour ce site</p>
+                {% endif %}
+            </div>
+            
+            <!-- Localisation -->
+            {% if site.latitude and site.longitude %}
+            <div class="card-instagram p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                    <i class="fas fa-map-marker-alt mr-2 text-red-600"></i>
+                    Localisation
+                </h3>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Latitude:</span>
+                        <span class="font-mono">{{ site.latitude }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Longitude:</span>
+                        <span class="font-mono">{{ site.longitude }}</span>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <button class="w-full btn-secondary text-sm">
+                        <i class="fas fa-external-link-alt mr-2"></i>
+                        Voir sur la carte
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

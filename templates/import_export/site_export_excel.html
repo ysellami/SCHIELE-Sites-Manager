@@ -1,0 +1,354 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Export Sites Excel - Station FollowUp ONEE{% endblock %}
+
+{% block extra_css %}
+<style>
+    .export-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+    }
+    
+    .export-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+    }
+    
+    .filter-section {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 15px;
+        color: white;
+    }
+    
+    .btn-export {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        border-radius: 25px;
+        padding: 12px 30px;
+        color: white;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-export:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        color: white;
+    }
+    
+    .stats-card {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        border-radius: 15px;
+        color: white;
+        text-align: center;
+        padding: 20px;
+    }
+    
+    .form-control, .form-select {
+        border-radius: 15px;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        background: rgba(255, 255, 255, 0.9);
+        padding: 12px 20px;
+    }
+    
+    .form-control:focus, .form-select:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-0 text-gray-800">
+                        <i class="fas fa-file-excel text-success me-2"></i>
+                        Export Sites Excel
+                    </h1>
+                    <p class="text-muted mb-0">Exportez vos sites vers un fichier Excel</p>
+                </div>
+                <a href="{% url 'import_export:site_import_list' %}" class="btn btn-outline-primary">
+                    <i class="fas fa-arrow-left me-2"></i>Retour aux imports
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistiques -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="h4 mb-0">{{ total_sites }}</div>
+                <div class="small">Sites Total</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                <div class="h4 mb-0">{{ sites_actifs }}</div>
+                <div class="small">Sites Actifs</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                <div class="h4 mb-0">{{ regions_count }}</div>
+                <div class="small">Régions</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">
+                <div class="h4 mb-0">{{ provinces_count }}</div>
+                <div class="small">Provinces</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulaire d'export -->
+    <div class="row">
+        <div class="col-12">
+            <div class="export-card p-4">
+                <form method="post" id="exportForm">
+                    {% csrf_token %}
+                    
+                    <!-- Filtres -->
+                    <div class="filter-section p-4 mb-4">
+                        <h5 class="mb-3">
+                            <i class="fas fa-filter me-2"></i>
+                            Filtres d'Export
+                        </h5>
+                        
+                        <div class="row">
+                            <div class="col-md-4">
+                                <label class="form-label">Région</label>
+                                <select name="region" class="form-select">
+                                    <option value="">Toutes les régions</option>
+                                    {% for region in regions %}
+                                    <option value="{{ region }}">{{ region }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <div class="col-md-4">
+                                <label class="form-label">Province</label>
+                                <select name="province" class="form-select">
+                                    <option value="">Toutes les provinces</option>
+                                    {% for province in provinces %}
+                                    <option value="{{ province }}">{{ province }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <div class="col-md-4">
+                                <label class="form-label">Type de traitement</label>
+                                <select name="type_traitement" class="form-select">
+                                    <option value="">Tous les types</option>
+                                    <option value="dessalement">Dessalement</option>
+                                    <option value="demineralisation">Déminéralisation</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="row mt-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Statut</label>
+                                <select name="statut" class="form-select">
+                                    <option value="">Tous les statuts</option>
+                                    <option value="non_lance">Non lancé</option>
+                                    <option value="en_preparation">En préparation</option>
+                                    <option value="en_execution">En exécution</option>
+                                    <option value="mise_en_service">Mise en service</option>
+                                    <option value="livre">Livré</option>
+                                    <option value="receptionne">Réceptionné</option>
+                                </select>
+                            </div>
+                            
+                            <div class="col-md-4">
+                                <label class="form-label">Date début (à partir de)</label>
+                                <input type="date" name="date_debut_min" class="form-control">
+                            </div>
+                            
+                            <div class="col-md-4">
+                                <label class="form-label">Date fin (jusqu'à)</label>
+                                <input type="date" name="date_fin_max" class="form-control">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Options d'export -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h5 class="mb-3">
+                                <i class="fas fa-cog me-2"></i>
+                                Options d'Export
+                            </h5>
+                            
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" name="inclure_coordonnees" id="inclure_coordonnees" checked>
+                                <label class="form-check-label" for="inclure_coordonnees">
+                                    Inclure les coordonnées GPS
+                                </label>
+                            </div>
+                            
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" name="inclure_financier" id="inclure_financier" checked>
+                                <label class="form-check-label" for="inclure_financier">
+                                    Inclure les données financières
+                                </label>
+                            </div>
+                            
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" name="inclure_responsables" id="inclure_responsables" checked>
+                                <label class="form-check-label" for="inclure_responsables">
+                                    Inclure les responsables
+                                </label>
+                            </div>
+                            
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" name="inclure_dates_effectives" id="inclure_dates_effectives">
+                                <label class="form-check-label" for="inclure_dates_effectives">
+                                    Inclure les dates effectives
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <h5 class="mb-3">
+                                <i class="fas fa-file-alt me-2"></i>
+                                Format d'Export
+                            </h5>
+                            
+                            <div class="form-check mb-2">
+                                <input class="form-check-radio" type="radio" name="format_export" id="format_excel" value="excel" checked>
+                                <label class="form-check-label" for="format_excel">
+                                    <i class="fas fa-file-excel text-success me-2"></i>
+                                    Excel (.xlsx)
+                                </label>
+                            </div>
+                            
+                            <div class="form-check mb-2">
+                                <input class="form-check-radio" type="radio" name="format_export" id="format_csv" value="csv">
+                                <label class="form-check-label" for="format_csv">
+                                    <i class="fas fa-file-csv text-info me-2"></i>
+                                    CSV (.csv)
+                                </label>
+                            </div>
+                            
+                            <div class="form-check mb-2">
+                                <input class="form-check-radio" type="radio" name="format_export" id="format_json" value="json">
+                                <label class="form-check-label" for="format_json">
+                                    <i class="fas fa-file-code text-warning me-2"></i>
+                                    JSON (.json)
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Boutons d'action -->
+                    <div class="text-center">
+                        <button type="button" class="btn btn-outline-secondary me-3" onclick="previewExport()">
+                            <i class="fas fa-eye me-2"></i>
+                            Aperçu
+                        </button>
+                        
+                        <button type="submit" class="btn-export">
+                            <i class="fas fa-download me-2"></i>
+                            Exporter les Sites
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal d'aperçu -->
+<div class="modal fade" id="previewModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Aperçu de l'Export</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="previewContent">
+                    <div class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Chargement...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function previewExport() {
+    const modal = new bootstrap.Modal(document.getElementById('previewModal'));
+    modal.show();
+    
+    // Simuler un aperçu (à implémenter côté serveur)
+    setTimeout(() => {
+        document.getElementById('previewContent').innerHTML = `
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Code Site</th>
+                            <th>Libellé</th>
+                            <th>Région</th>
+                            <th>Province</th>
+                            <th>Type</th>
+                            <th>Capacité</th>
+                            <th>Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>CA-MOH-DEM-001</td>
+                            <td>Station DEM Ain Tekki</td>
+                            <td>Casablanca-Settat</td>
+                            <td>Mohammadia</td>
+                            <td>Déminéralisation</td>
+                            <td>10.0 L/s</td>
+                            <td>Non lancé</td>
+                        </tr>
+                        <tr>
+                            <td colspan="7" class="text-center text-muted">
+                                ... et {{ total_sites|add:"-1" }} autres sites
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        `;
+    }, 1000);
+}
+
+// Gestion du formulaire
+document.getElementById('exportForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    // Afficher un indicateur de chargement
+    const submitBtn = this.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Export en cours...';
+    submitBtn.disabled = true;
+    
+    // Soumettre le formulaire
+    setTimeout(() => {
+        this.submit();
+    }, 500);
+});
+</script>
+{% endblock %}

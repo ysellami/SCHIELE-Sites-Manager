@@ -1,0 +1,960 @@
+{% extends 'base.html' %}
+
+{% block title %}Kanban Board - Schiele Maroc{% endblock %}
+
+{% block extra_css %}
+<!-- SortableJS pour le drag & drop -->
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+
+<style>
+    /* Variables CSS pour la cohérence */
+    :root {
+        --kanban-bg: #f7f8fc;
+        --column-bg: #ffffff;
+        --column-header-bg: #f8fafc;
+        --card-bg: #ffffff;
+        --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        --card-shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.15);
+        --border-radius: 8px;
+        --border-color: #e2e8f0;
+        --text-primary: #1a202c;
+        --text-secondary: #718096;
+        --spacing-sm: 8px;
+        --spacing-md: 16px;
+        --spacing-lg: 24px;
+    }
+
+    /* Layout principal */
+    .kanban-container {
+        background: var(--kanban-bg);
+        min-height: calc(100vh - 120px);
+        padding: var(--spacing-lg);
+        border-radius: 12px;
+        margin: 1rem;
+    }
+
+    .kanban-header {
+        background: white;
+        border-radius: var(--border-radius);
+        padding: var(--spacing-lg);
+        margin-bottom: var(--spacing-lg);
+        box-shadow: var(--card-shadow);
+        border: 1px solid var(--border-color);
+    }
+
+    .kanban-board {
+        display: flex;
+        gap: var(--spacing-md);
+        overflow-x: auto;
+        padding-bottom: var(--spacing-md);
+        min-height: 600px;
+    }
+
+    /* Colonnes Kanban */
+    .kanban-column {
+        flex: 0 0 320px;
+        background: var(--column-bg);
+        border-radius: var(--border-radius);
+        border: 1px solid var(--border-color);
+        display: flex;
+        flex-direction: column;
+        max-height: 80vh;
+        box-shadow: var(--card-shadow);
+    }
+
+    .column-header {
+        background: var(--column-header-bg);
+        padding: var(--spacing-md);
+        border-bottom: 1px solid var(--border-color);
+        border-radius: var(--border-radius) var(--border-radius) 0 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+
+    .column-title {
+        font-weight: 600;
+        font-size: 0.875rem;
+        color: var(--text-primary);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-sm);
+    }
+
+    .column-count {
+        background: #e2e8f0;
+        color: #64748b;
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 12px;
+        min-width: 20px;
+        text-align: center;
+    }
+
+    .column-body {
+        flex: 1;
+        padding: var(--spacing-md);
+        overflow-y: auto;
+        min-height: 200px;
+    }
+
+    /* Cartes de tâches */
+    .task-card {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius);
+        padding: var(--spacing-md);
+        margin-bottom: var(--spacing-sm);
+        cursor: pointer;
+        transition: all 0.2s ease;
+        position: relative;
+        box-shadow: var(--card-shadow);
+    }
+
+    .task-card:hover {
+        box-shadow: var(--card-shadow-hover);
+        transform: translateY(-1px);
+        border-color: #cbd5e0;
+    }
+
+    .task-card.sortable-ghost {
+        opacity: 0.5;
+        transform: rotate(2deg);
+    }
+
+    .task-card.sortable-drag {
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+        transform: rotate(3deg);
+    }
+
+    /* Contenu des cartes */
+    .task-title {
+        font-weight: 600;
+        font-size: 0.875rem;
+        color: var(--text-primary);
+        line-height: 1.4;
+        margin-bottom: var(--spacing-sm);
+        word-wrap: break-word;
+    }
+
+    .task-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: var(--spacing-sm);
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+    }
+
+    .task-site {
+        background: #f1f5f9;
+        color: #475569;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-weight: 500;
+    }
+
+    .task-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: var(--spacing-sm);
+        padding-top: var(--spacing-sm);
+        border-top: 1px solid #f1f5f9;
+    }
+
+    .task-assignee {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+    }
+
+    .assignee-avatar {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #e2e8f0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.625rem;
+        font-weight: 600;
+        color: #64748b;
+    }
+
+    .task-priority {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+
+    .priority-critique { background-color: #dc2626; }
+    .priority-haute { background-color: #ea580c; }
+    .priority-normale { background-color: #2563eb; }
+    .priority-basse { background-color: #16a34a; }
+
+    .task-due-date {
+        font-size: 0.75rem;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-weight: 500;
+    }
+
+    .due-today { background: #fef3c7; color: #92400e; }
+    .due-overdue { background: #fee2e2; color: #dc2626; }
+    .due-soon { background: #dbeafe; color: #1d4ed8; }
+
+    /* Bouton d'ajout de tâche */
+    .add-task-btn {
+        width: 100%;
+        padding: var(--spacing-sm);
+        border: 2px dashed #cbd5e0;
+        background: transparent;
+        color: var(--text-secondary);
+        border-radius: var(--border-radius);
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-size: 0.875rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--spacing-sm);
+    }
+
+    .add-task-btn:hover {
+        border-color: #3b82f6;
+        color: #3b82f6;
+        background: #f0f9ff;
+    }
+
+    /* Statistiques */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: var(--spacing-md);
+        margin-bottom: var(--spacing-lg);
+    }
+
+    .stat-card {
+        background: white;
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius);
+        padding: var(--spacing-md);
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-md);
+        transition: all 0.2s ease;
+    }
+
+    .stat-card:hover {
+        box-shadow: var(--card-shadow-hover);
+        transform: translateY(-1px);
+    }
+
+    .stat-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: var(--border-radius);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        color: white;
+    }
+
+    .stat-content h3 {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin: 0;
+    }
+
+    .stat-content p {
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+        margin: 0;
+    }
+
+    /* Filtres */
+    .filters-bar {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-md);
+        flex-wrap: wrap;
+    }
+
+    .filter-btn {
+        padding: 6px 12px;
+        border: 1px solid var(--border-color);
+        background: white;
+        border-radius: var(--border-radius);
+        font-size: 0.875rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .filter-btn:hover, .filter-btn.active {
+        background: #3b82f6;
+        color: white;
+        border-color: #3b82f6;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .kanban-container {
+            padding: var(--spacing-md);
+            margin: 0.5rem;
+        }
+
+        .kanban-board {
+            gap: var(--spacing-sm);
+        }
+
+        .kanban-column {
+            flex: 0 0 280px;
+        }
+
+        .stats-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="kanban-container">
+    <!-- En-tête du Kanban -->
+    <div class="kanban-header">
+        <div class="flex justify-between items-center mb-4">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900 mb-1">
+                    <i class="fas fa-columns mr-2 text-blue-600"></i>
+                    Kanban Board
+                </h1>
+                <p class="text-gray-600">Gestion visuelle des tâches par statut</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <button class="filter-btn" id="my-tasks-filter">
+                    <i class="fas fa-user"></i>
+                    Mes tâches
+                </button>
+                <button class="filter-btn" id="filters-toggle">
+                    <i class="fas fa-filter"></i>
+                    Filtres
+                </button>
+                <a href="{% url 'tasks:create' %}" class="btn-primary">
+                    <i class="fas fa-plus mr-2"></i>
+                    Nouvelle tâche
+                </a>
+            </div>
+        </div>
+
+        <!-- Statistiques rapides -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: #6b7280;">
+                    <i class="fas fa-inbox"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{ stats.a_faire|default:0 }}</h3>
+                    <p>À faire</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background: #3b82f6;">
+                    <i class="fas fa-play"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{ stats.en_cours|default:0 }}</h3>
+                    <p>En cours</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background: #f59e0b;">
+                    <i class="fas fa-pause"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{ stats.en_attente|default:0 }}</h3>
+                    <p>En attente</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background: #8b5cf6;">
+                    <i class="fas fa-eye"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{ stats.en_revision|default:0 }}</h3>
+                    <p>En révision</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background: #10b981;">
+                    <i class="fas fa-check"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{ stats.terminee|default:0 }}</h3>
+                    <p>Terminées</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Barre de filtres (masquée par défaut) -->
+        <div class="filters-bar" id="filters-bar" style="display: none;">
+            <select class="filter-btn" id="site-filter">
+                <option value="">Tous les sites</option>
+                {% for site in sites %}
+                <option value="{{ site.id }}">{{ site.code_station }}</option>
+                {% endfor %}
+            </select>
+            <select class="filter-btn" id="category-filter">
+                <option value="">Toutes catégories</option>
+                {% for category in categories %}
+                <option value="{{ category.id }}">{{ category.nom }}</option>
+                {% endfor %}
+            </select>
+            <select class="filter-btn" id="priority-filter">
+                <option value="">Toutes priorités</option>
+                <option value="critique">Critique</option>
+                <option value="haute">Haute</option>
+                <option value="normale">Normale</option>
+                <option value="basse">Basse</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Tableau Kanban -->
+    
+    <!-- Tableau Kanban -->
+    <div class="kanban-board" id="kanban-board">
+        <!-- Colonne À faire -->
+        <div class="kanban-column" data-status="a_faire">
+            <div class="column-header">
+                <div class="column-title">
+                    <i class="fas fa-inbox" style="color: #6b7280;"></i>
+                    À faire
+                </div>
+                <div class="column-count">{{ stats.a_faire|default:0 }}</div>
+            </div>
+            <div class="column-body" id="column-a_faire">
+                {% for task in tasks_by_status.a_faire %}
+                <div class="task-card" data-task-id="{{ task.id }}" data-status="{{ task.statut }}">
+                    <div class="task-title">{{ task.titre }}</div>
+                    <div class="task-meta">
+                        <span class="task-site">{{ task.site.code_station }}</span>
+                        {% if task.date_echeance %}
+                        <span class="task-due-date {% if task.is_en_retard %}due-overdue{% elif task.jours_restants <= 1 %}due-today{% elif task.jours_restants <= 7 %}due-soon{% endif %}">
+                            {{ task.date_echeance|date:"d/m" }}
+                        </span>
+                        {% endif %}
+                    </div>
+                    <div class="task-footer">
+                        <div class="task-assignee">
+                            {% if task.assignee %}
+                            <div class="assignee-avatar">
+                                {{ task.assignee.first_name|first|default:task.assignee.username|first }}
+                            </div>
+                            <span>{{ task.assignee.get_full_name|default:task.assignee.username }}</span>
+                            {% else %}
+                            <span class="text-gray-400">Non assigné</span>
+                            {% endif %}
+                        </div>
+                        <div class="task-priority priority-{{ task.priorite }}"></div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center text-gray-400 py-8">
+                    <i class="fas fa-inbox text-2xl mb-2"></i>
+                    <p>Aucune tâche</p>
+                </div>
+                {% endfor %}
+                <button class="add-task-btn" onclick="addTask('a_faire')">
+                    <i class="fas fa-plus"></i>
+                    Ajouter une tâche
+                </button>
+            </div>
+        </div>
+
+        <!-- Colonne En cours -->
+        <div class="kanban-column" data-status="en_cours">
+            <div class="column-header">
+                <div class="column-title">
+                    <i class="fas fa-play" style="color: #3b82f6;"></i>
+                    En cours
+                </div>
+                <div class="column-count">{{ stats.en_cours|default:0 }}</div>
+            </div>
+            <div class="column-body" id="column-en_cours">
+                {% for task in tasks_by_status.en_cours %}
+                <div class="task-card" data-task-id="{{ task.id }}" data-status="{{ task.statut }}">
+                    <div class="task-title">{{ task.titre }}</div>
+                    <div class="task-meta">
+                        <span class="task-site">{{ task.site.code_station }}</span>
+                        {% if task.date_echeance %}
+                        <span class="task-due-date {% if task.is_en_retard %}due-overdue{% elif task.jours_restants <= 1 %}due-today{% elif task.jours_restants <= 7 %}due-soon{% endif %}">
+                            {{ task.date_echeance|date:"d/m" }}
+                        </span>
+                        {% endif %}
+                    </div>
+                    {% if task.avancement > 0 %}
+                    <div class="mb-2">
+                        <div class="flex justify-between text-xs text-gray-600 mb-1">
+                            <span>Progression</span>
+                            <span>{{ task.avancement }}%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-1.5">
+                            <div class="bg-blue-600 h-1.5 rounded-full" style="width: {{ task.avancement }}%"></div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    <div class="task-footer">
+                        <div class="task-assignee">
+                            {% if task.assignee %}
+                            <div class="assignee-avatar">
+                                {{ task.assignee.first_name|first|default:task.assignee.username|first }}
+                            </div>
+                            <span>{{ task.assignee.get_full_name|default:task.assignee.username }}</span>
+                            {% else %}
+                            <span class="text-gray-400">Non assigné</span>
+                            {% endif %}
+                        </div>
+                        <div class="task-priority priority-{{ task.priorite }}"></div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center text-gray-400 py-8">
+                    <i class="fas fa-play text-2xl mb-2"></i>
+                    <p>Aucune tâche</p>
+                </div>
+                {% endfor %}
+                <button class="add-task-btn" onclick="addTask('en_cours')">
+                    <i class="fas fa-plus"></i>
+                    Ajouter une tâche
+                </button>
+            </div>
+        </div>
+
+        <!-- Colonne En attente -->
+        <div class="kanban-column" data-status="en_attente">
+            <div class="column-header">
+                <div class="column-title">
+                    <i class="fas fa-pause" style="color: #f59e0b;"></i>
+                    En attente
+                </div>
+                <div class="column-count">{{ stats.en_attente|default:0 }}</div>
+            </div>
+            <div class="column-body" id="column-en_attente">
+                {% for task in tasks_by_status.en_attente %}
+                <div class="task-card" data-task-id="{{ task.id }}" data-status="{{ task.statut }}">
+                    <div class="task-title">{{ task.titre }}</div>
+                    <div class="task-meta">
+                        <span class="task-site">{{ task.site.code_station }}</span>
+                        {% if task.date_echeance %}
+                        <span class="task-due-date {% if task.is_en_retard %}due-overdue{% elif task.jours_restants <= 1 %}due-today{% elif task.jours_restants <= 7 %}due-soon{% endif %}">
+                            {{ task.date_echeance|date:"d/m" }}
+                        </span>
+                        {% endif %}
+                    </div>
+                    <div class="task-footer">
+                        <div class="task-assignee">
+                            {% if task.assignee %}
+                            <div class="assignee-avatar">
+                                {{ task.assignee.first_name|first|default:task.assignee.username|first }}
+                            </div>
+                            <span>{{ task.assignee.get_full_name|default:task.assignee.username }}</span>
+                            {% else %}
+                            <span class="text-gray-400">Non assigné</span>
+                            {% endif %}
+                        </div>
+                        <div class="task-priority priority-{{ task.priorite }}"></div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center text-gray-400 py-8">
+                    <i class="fas fa-pause text-2xl mb-2"></i>
+                    <p>Aucune tâche</p>
+                </div>
+                {% endfor %}
+                <button class="add-task-btn" onclick="addTask('en_attente')">
+                    <i class="fas fa-plus"></i>
+                    Ajouter une tâche
+                </button>
+            </div>
+        </div>
+
+        <!-- Colonne En révision -->
+        <div class="kanban-column" data-status="en_revision">
+            <div class="column-header">
+                <div class="column-title">
+                    <i class="fas fa-eye" style="color: #8b5cf6;"></i>
+                    En révision
+                </div>
+                <div class="column-count">{{ stats.en_revision|default:0 }}</div>
+            </div>
+            <div class="column-body" id="column-en_revision">
+                {% for task in tasks_by_status.en_revision %}
+                <div class="task-card" data-task-id="{{ task.id }}" data-status="{{ task.statut }}">
+                    <div class="task-title">{{ task.titre }}</div>
+                    <div class="task-meta">
+                        <span class="task-site">{{ task.site.code_station }}</span>
+                        {% if task.date_echeance %}
+                        <span class="task-due-date {% if task.is_en_retard %}due-overdue{% elif task.jours_restants <= 1 %}due-today{% elif task.jours_restants <= 7 %}due-soon{% endif %}">
+                            {{ task.date_echeance|date:"d/m" }}
+                        </span>
+                        {% endif %}
+                    </div>
+                    <div class="task-footer">
+                        <div class="task-assignee">
+                            {% if task.assignee %}
+                            <div class="assignee-avatar">
+                                {{ task.assignee.first_name|first|default:task.assignee.username|first }}
+                            </div>
+                            <span>{{ task.assignee.get_full_name|default:task.assignee.username }}</span>
+                            {% else %}
+                            <span class="text-gray-400">Non assigné</span>
+                            {% endif %}
+                        </div>
+                        <div class="task-priority priority-{{ task.priorite }}"></div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center text-gray-400 py-8">
+                    <i class="fas fa-eye text-2xl mb-2"></i>
+                    <p>Aucune tâche</p>
+                </div>
+                {% endfor %}
+                <button class="add-task-btn" onclick="addTask('en_revision')">
+                    <i class="fas fa-plus"></i>
+                    Ajouter une tâche
+                </button>
+            </div>
+        </div>
+
+        <!-- Colonne Terminées -->
+        <div class="kanban-column" data-status="terminee">
+            <div class="column-header">
+                <div class="column-title">
+                    <i class="fas fa-check" style="color: #10b981;"></i>
+                    Terminées
+                </div>
+                <div class="column-count">{{ stats.terminee|default:0 }}</div>
+            </div>
+            <div class="column-body" id="column-terminee">
+                {% for task in tasks_by_status.terminee %}
+                <div class="task-card" data-task-id="{{ task.id }}" data-status="{{ task.statut }}" style="opacity: 0.8;">
+                    <div class="task-title">{{ task.titre }}</div>
+                    <div class="task-meta">
+                        <span class="task-site">{{ task.site.code_station }}</span>
+                        <span class="text-green-600 text-xs">
+                            <i class="fas fa-check-circle mr-1"></i>
+                            Terminée
+                        </span>
+                    </div>
+                    <div class="task-footer">
+                        <div class="task-assignee">
+                            {% if task.assignee %}
+                            <div class="assignee-avatar">
+                                {{ task.assignee.first_name|first|default:task.assignee.username|first }}
+                            </div>
+                            <span>{{ task.assignee.get_full_name|default:task.assignee.username }}</span>
+                            {% else %}
+                            <span class="text-gray-400">Non assigné</span>
+                            {% endif %}
+                        </div>
+                        <div class="task-priority priority-{{ task.priorite }}"></div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center text-gray-400 py-8">
+                    <i class="fas fa-check text-2xl mb-2"></i>
+                    <p>Aucune tâche</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+// Variables globales
+let kanbanSortables = [];
+
+// Initialisation du Kanban moderne
+document.addEventListener('DOMContentLoaded', function() {
+    initModernKanban();
+    initFilters();
+    initTaskActions();
+});
+
+// Initialisation du Kanban avec SortableJS
+function initModernKanban() {
+    // Nettoyer les instances précédentes
+    kanbanSortables.forEach(sortable => sortable.destroy());
+    kanbanSortables = [];
+
+    // Initialiser SortableJS pour chaque colonne
+    document.querySelectorAll('.column-body').forEach(column => {
+        const sortable = new Sortable(column, {
+            group: 'kanban',
+            animation: 200,
+            ghostClass: 'sortable-ghost',
+            dragClass: 'sortable-drag',
+            chosenClass: 'sortable-chosen',
+
+            onStart: function(evt) {
+                document.body.classList.add('dragging');
+            },
+
+            onEnd: function(evt) {
+                document.body.classList.remove('dragging');
+
+                // Si la tâche a changé de colonne
+                if (evt.from !== evt.to) {
+                    const taskCard = evt.item;
+                    const taskId = taskCard.dataset.taskId;
+                    const newStatus = evt.to.id.replace('column-', '');
+                    const oldStatus = evt.from.id.replace('column-', '');
+
+                    // Mettre à jour le statut de la carte
+                    taskCard.dataset.status = newStatus;
+
+                    // Envoyer la requête de mise à jour
+                    updateTaskStatus(taskId, newStatus, oldStatus);
+                }
+            }
+        });
+
+        kanbanSortables.push(sortable);
+    });
+}
+
+// Mettre à jour le statut d'une tâche
+function updateTaskStatus(taskId, newStatus, oldStatus) {
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value ||
+                     document.querySelector('meta[name=csrf-token]')?.getAttribute('content');
+
+    fetch('{% url "tasks:move" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': csrfToken,
+        },
+        body: new URLSearchParams({
+            'task_id': taskId,
+            'new_status': newStatus,
+            'old_status': oldStatus
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showNotification('Tâche déplacée avec succès', 'success');
+            updateColumnCounts();
+            updateStats(data.stats);
+        } else {
+            showNotification('Erreur lors du déplacement', 'error');
+            // Remettre la tâche à sa place originale
+            location.reload();
+        }
+    })
+    .catch(error => {
+        console.error('Erreur:', error);
+        showNotification('Erreur de connexion', 'error');
+        location.reload();
+    });
+}
+
+// Initialiser les filtres
+function initFilters() {
+    // Toggle des filtres
+    const filtersToggle = document.getElementById('filters-toggle');
+    const filtersBar = document.getElementById('filters-bar');
+
+    if (filtersToggle && filtersBar) {
+        filtersToggle.addEventListener('click', function() {
+            const isVisible = filtersBar.style.display !== 'none';
+            filtersBar.style.display = isVisible ? 'none' : 'flex';
+            this.classList.toggle('active', !isVisible);
+        });
+    }
+
+    // Filtre "Mes tâches"
+    const myTasksFilter = document.getElementById('my-tasks-filter');
+    if (myTasksFilter) {
+        myTasksFilter.addEventListener('click', function() {
+            this.classList.toggle('active');
+            applyFilters();
+        });
+    }
+
+    // Filtres de sélection
+    document.querySelectorAll('#filters-bar select').forEach(select => {
+        select.addEventListener('change', applyFilters);
+    });
+}
+
+// Appliquer les filtres
+function applyFilters() {
+    const myTasksActive = document.getElementById('my-tasks-filter')?.classList.contains('active');
+    const siteFilter = document.getElementById('site-filter')?.value;
+    const categoryFilter = document.getElementById('category-filter')?.value;
+    const priorityFilter = document.getElementById('priority-filter')?.value;
+
+    document.querySelectorAll('.task-card').forEach(card => {
+        let visible = true;
+
+        // Filtre "Mes tâches" (à implémenter selon votre logique)
+        if (myTasksActive) {
+            // Logique pour filtrer les tâches de l'utilisateur connecté
+        }
+
+        // Filtre par site
+        if (siteFilter) {
+            const taskSite = card.querySelector('.task-site')?.textContent;
+            if (taskSite && !taskSite.includes(siteFilter)) {
+                visible = false;
+            }
+        }
+
+        // Filtre par priorité
+        if (priorityFilter) {
+            const priorityElement = card.querySelector('.task-priority');
+            if (priorityElement && !priorityElement.classList.contains(`priority-${priorityFilter}`)) {
+                visible = false;
+            }
+        }
+
+        card.style.display = visible ? 'block' : 'none';
+    });
+
+    updateColumnCounts();
+}
+
+// Initialiser les actions sur les tâches
+function initTaskActions() {
+    // Clic sur une carte pour voir les détails
+    document.querySelectorAll('.task-card').forEach(card => {
+        card.addEventListener('click', function(e) {
+            // Éviter le clic si on fait du drag & drop
+            if (e.target.closest('.task-priority') || this.classList.contains('sortable-chosen')) {
+                return;
+            }
+
+            const taskId = this.dataset.taskId;
+            if (taskId) {
+                window.location.href = `{% url 'tasks:detail' 0 %}`.replace('0', taskId);
+            }
+        });
+    });
+}
+
+// Ajouter une nouvelle tâche
+function addTask(status) {
+    const url = `{% url 'tasks:create' %}?status=${status}`;
+    window.location.href = url;
+}
+
+// Mettre à jour les compteurs des colonnes
+function updateColumnCounts() {
+    document.querySelectorAll('.kanban-column').forEach(column => {
+        const visibleCards = column.querySelectorAll('.task-card:not([style*="display: none"])');
+        const counter = column.querySelector('.column-count');
+        if (counter) {
+            counter.textContent = visibleCards.length;
+        }
+    });
+}
+
+// Mettre à jour les statistiques
+function updateStats(stats) {
+    if (stats) {
+        Object.keys(stats).forEach(key => {
+            const statElement = document.querySelector(`[data-stat="${key}"] h3`);
+            if (statElement) {
+                statElement.textContent = stats[key];
+            }
+        });
+    }
+}
+
+// Afficher une notification moderne
+function showNotification(message, type = 'info') {
+    // Supprimer les notifications existantes
+    document.querySelectorAll('.notification').forEach(n => n.remove());
+
+    const notification = document.createElement('div');
+    notification.className = `notification fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg max-w-sm transform translate-x-full transition-all duration-300 ${
+        type === 'error' ? 'bg-red-500 text-white' :
+        type === 'success' ? 'bg-green-500 text-white' :
+        type === 'warning' ? 'bg-yellow-500 text-white' :
+        'bg-blue-500 text-white'
+    }`;
+
+    const icon = type === 'error' ? 'exclamation-triangle' :
+                type === 'success' ? 'check-circle' :
+                type === 'warning' ? 'exclamation-circle' :
+                'info-circle';
+
+    notification.innerHTML = `
+        <div class="flex items-center">
+            <i class="fas fa-${icon} mr-3"></i>
+            <span>${message}</span>
+            <button class="ml-3 text-white hover:text-gray-200" onclick="this.parentElement.parentElement.remove()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    `;
+
+    document.body.appendChild(notification);
+
+    // Animation d'entrée
+    setTimeout(() => {
+        notification.classList.remove('translate-x-full');
+    }, 10);
+
+    // Supprimer automatiquement après 4 secondes
+    setTimeout(() => {
+        notification.classList.add('translate-x-full');
+        setTimeout(() => notification.remove(), 300);
+    }, 4000);
+}
+
+// Gestion des raccourcis clavier
+document.addEventListener('keydown', function(e) {
+    // Échap pour fermer les filtres
+    if (e.key === 'Escape') {
+        const filtersBar = document.getElementById('filters-bar');
+        if (filtersBar && filtersBar.style.display !== 'none') {
+            filtersBar.style.display = 'none';
+            document.getElementById('filters-toggle')?.classList.remove('active');
+        }
+    }
+
+    // Ctrl+N pour nouvelle tâche
+    if (e.ctrlKey && e.key === 'n') {
+        e.preventDefault();
+        window.location.href = '{% url "tasks:create" %}';
+    }
+});
+
+// Réinitialiser après les mises à jour HTMX (si utilisé)
+document.body.addEventListener('htmx:afterSwap', function(evt) {
+    if (evt.target.closest('#kanban-board')) {
+        initModernKanban();
+        initTaskActions();
+    }
+});
+</script>
+{% endblock %}

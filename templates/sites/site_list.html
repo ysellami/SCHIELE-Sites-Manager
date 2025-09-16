@@ -1,0 +1,318 @@
+{% extends 'base.html' %}
+
+{% block title %}Sites - Station FollowUp{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- En-tête avec actions -->
+    <div class="flex justify-between items-center">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900">Gestion des Sites</h1>
+            <p class="text-gray-600 mt-1">Suivi des stations de dessalement et déminéralisation</p>
+        </div>
+        <div class="flex space-x-3">
+            <button class="btn-secondary">
+                <i class="fas fa-filter mr-2"></i>
+                Filtres
+            </button>
+            <button class="btn-secondary">
+                <i class="fas fa-download mr-2"></i>
+                Exporter
+            </button>
+            <button class="btn-primary">
+                <i class="fas fa-plus mr-2"></i>
+                Nouveau Site
+            </button>
+        </div>
+    </div>
+    
+    <!-- Filtres rapides -->
+    <div class="card-instagram p-4">
+        <div class="flex flex-wrap gap-3">
+            <button class="filter-chip active">
+                <i class="fas fa-list mr-2"></i>
+                Tous (163)
+            </button>
+            <button class="filter-chip">
+                <i class="fas fa-play mr-2"></i>
+                En cours (57)
+            </button>
+            <button class="filter-chip">
+                <i class="fas fa-pause mr-2"></i>
+                En attente (23)
+            </button>
+            <button class="filter-chip">
+                <i class="fas fa-check mr-2"></i>
+                Terminés (71)
+            </button>
+            <button class="filter-chip">
+                <i class="fas fa-exclamation-triangle mr-2 text-red-500"></i>
+                En retard (12)
+            </button>
+        </div>
+    </div>
+    
+    <!-- Statistiques rapides -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="stat-card bg-gradient-to-r from-blue-500 to-blue-600">
+            <div class="stat-icon">
+                <i class="fas fa-tint"></i>
+            </div>
+            <div class="stat-content">
+                <div class="stat-number">89</div>
+                <div class="stat-label">Dessalement</div>
+            </div>
+        </div>
+        <div class="stat-card bg-gradient-to-r from-green-500 to-green-600">
+            <div class="stat-icon">
+                <i class="fas fa-filter"></i>
+            </div>
+            <div class="stat-content">
+                <div class="stat-number">74</div>
+                <div class="stat-label">Déminéralisation</div>
+            </div>
+        </div>
+        <div class="stat-card bg-gradient-to-r from-purple-500 to-purple-600">
+            <div class="stat-icon">
+                <i class="fas fa-chart-line"></i>
+            </div>
+            <div class="stat-content">
+                <div class="stat-number">67%</div>
+                <div class="stat-label">Avancement moyen</div>
+            </div>
+        </div>
+        <div class="stat-card bg-gradient-to-r from-orange-500 to-orange-600">
+            <div class="stat-icon">
+                <i class="fas fa-coins"></i>
+            </div>
+            <div class="stat-content">
+                <div class="stat-number">2.4B</div>
+                <div class="stat-label">Budget total (MAD)</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Liste des sites -->
+    <div class="card-instagram">
+        <div class="p-6 border-b border-gray-200">
+            <div class="flex justify-between items-center">
+                <h2 class="text-lg font-semibold text-gray-900">Sites actifs</h2>
+                <div class="flex items-center space-x-3">
+                    <div class="relative">
+                        <input type="text" placeholder="Rechercher..." class="input-search">
+                        <i class="fas fa-search absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                    </div>
+                    <select class="input-select">
+                        <option>Toutes les régions</option>
+                        <option>Casablanca-Settat</option>
+                        <option>Rabat-Salé-Kénitra</option>
+                        <option>Marrakech-Safi</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="table-header">Site</th>
+                        <th class="table-header">Type</th>
+                        <th class="table-header">Région</th>
+                        <th class="table-header">Statut</th>
+                        <th class="table-header">Avancement</th>
+                        <th class="table-header">Budget</th>
+                        <th class="table-header">Échéance</th>
+                        <th class="table-header">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    <!-- Site 1 -->
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="table-cell">
+                            <div class="flex items-center">
+                                <div class="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
+                                    <i class="fas fa-tint text-blue-600"></i>
+                                </div>
+                                <div class="ml-3">
+                                    <div class="font-medium text-gray-900">DESS_CASA_001</div>
+                                    <div class="text-sm text-gray-500">Station Casablanca Nord</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="table-cell">
+                            <span class="badge badge-blue">Dessalement</span>
+                        </td>
+                        <td class="table-cell">
+                            <div class="text-sm text-gray-900">Casablanca-Settat</div>
+                            <div class="text-xs text-gray-500">Casablanca</div>
+                        </td>
+                        <td class="table-cell">
+                            <span class="badge badge-yellow">En exécution</span>
+                        </td>
+                        <td class="table-cell">
+                            <div class="flex items-center">
+                                <div class="w-16 bg-gray-200 rounded-full h-2 mr-2">
+                                    <div class="bg-blue-600 h-2 rounded-full" style="width: 65%"></div>
+                                </div>
+                                <span class="text-sm font-medium text-gray-900">65%</span>
+                            </div>
+                        </td>
+                        <td class="table-cell">
+                            <div class="text-sm text-gray-900">45M MAD</div>
+                            <div class="text-xs text-gray-500">29.25M facturé</div>
+                        </td>
+                        <td class="table-cell">
+                            <div class="text-sm text-gray-900">30/06/2025</div>
+                            <div class="text-xs text-green-600">Dans 294 jours</div>
+                        </td>
+                        <td class="table-cell">
+                            <div class="flex items-center space-x-2">
+                                <button class="btn-icon" title="Voir détails">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="btn-icon" title="Modifier">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn-icon" title="Localiser">
+                                    <i class="fas fa-map-marker-alt"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    
+                    <!-- Site 2 -->
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="table-cell">
+                            <div class="flex items-center">
+                                <div class="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center">
+                                    <i class="fas fa-filter text-green-600"></i>
+                                </div>
+                                <div class="ml-3">
+                                    <div class="font-medium text-gray-900">DEMIN_RABAT_002</div>
+                                    <div class="text-sm text-gray-500">Station Rabat Sud</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="table-cell">
+                            <span class="badge badge-green">Déminéralisation</span>
+                        </td>
+                        <td class="table-cell">
+                            <div class="text-sm text-gray-900">Rabat-Salé-Kénitra</div>
+                            <div class="text-xs text-gray-500">Rabat</div>
+                        </td>
+                        <td class="table-cell">
+                            <span class="badge badge-purple">Mise en service</span>
+                        </td>
+                        <td class="table-cell">
+                            <div class="flex items-center">
+                                <div class="w-16 bg-gray-200 rounded-full h-2 mr-2">
+                                    <div class="bg-green-600 h-2 rounded-full" style="width: 90%"></div>
+                                </div>
+                                <span class="text-sm font-medium text-gray-900">90%</span>
+                            </div>
+                        </td>
+                        <td class="table-cell">
+                            <div class="text-sm text-gray-900">28M MAD</div>
+                            <div class="text-xs text-gray-500">25.2M facturé</div>
+                        </td>
+                        <td class="table-cell">
+                            <div class="text-sm text-gray-900">31/12/2024</div>
+                            <div class="text-xs text-green-600">Dans 113 jours</div>
+                        </td>
+                        <td class="table-cell">
+                            <div class="flex items-center space-x-2">
+                                <button class="btn-icon" title="Voir détails">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="btn-icon" title="Modifier">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn-icon" title="Localiser">
+                                    <i class="fas fa-map-marker-alt"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    
+                    <!-- Site 3 -->
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="table-cell">
+                            <div class="flex items-center">
+                                <div class="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
+                                    <i class="fas fa-tint text-blue-600"></i>
+                                </div>
+                                <div class="ml-3">
+                                    <div class="font-medium text-gray-900">DESS_AGADIR_003</div>
+                                    <div class="text-sm text-gray-500">Station Agadir Océan</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="table-cell">
+                            <span class="badge badge-blue">Dessalement</span>
+                        </td>
+                        <td class="table-cell">
+                            <div class="text-sm text-gray-900">Souss-Massa</div>
+                            <div class="text-xs text-gray-500">Agadir</div>
+                        </td>
+                        <td class="table-cell">
+                            <span class="badge badge-blue">En préparation</span>
+                        </td>
+                        <td class="table-cell">
+                            <div class="flex items-center">
+                                <div class="w-16 bg-gray-200 rounded-full h-2 mr-2">
+                                    <div class="bg-yellow-500 h-2 rounded-full" style="width: 25%"></div>
+                                </div>
+                                <span class="text-sm font-medium text-gray-900">25%</span>
+                            </div>
+                        </td>
+                        <td class="table-cell">
+                            <div class="text-sm text-gray-900">75M MAD</div>
+                            <div class="text-xs text-gray-500">18.75M facturé</div>
+                        </td>
+                        <td class="table-cell">
+                            <div class="text-sm text-gray-900">31/03/2026</div>
+                            <div class="text-xs text-green-600">Dans 568 jours</div>
+                        </td>
+                        <td class="table-cell">
+                            <div class="flex items-center space-x-2">
+                                <button class="btn-icon" title="Voir détails">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="btn-icon" title="Modifier">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn-icon" title="Localiser">
+                                    <i class="fas fa-map-marker-alt"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Pagination -->
+        <div class="px-6 py-4 border-t border-gray-200">
+            <div class="flex items-center justify-between">
+                <div class="text-sm text-gray-700">
+                    Affichage de <span class="font-medium">1</span> à <span class="font-medium">10</span> sur <span class="font-medium">163</span> résultats
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button class="btn-pagination" disabled>
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <button class="btn-pagination active">1</button>
+                    <button class="btn-pagination">2</button>
+                    <button class="btn-pagination">3</button>
+                    <span class="px-2 text-gray-500">...</span>
+                    <button class="btn-pagination">17</button>
+                    <button class="btn-pagination">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
