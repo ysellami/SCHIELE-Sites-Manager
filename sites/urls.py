@@ -14,4 +14,8 @@ urlpatterns = [
     path('<int:pk>/edit/', views.site_edit, name='edit'),
     path('<int:pk>/delete/', views.site_delete, name='delete'),
     path('map/', views.site_map, name='map'),
+
+    # API endpoints pour filtres dynamiques
+    path('api/provinces/', views.get_provinces_by_region, name='api_provinces_by_region'),
+    path('api/filters/', views.get_filter_data, name='api_filter_data'),
 ]

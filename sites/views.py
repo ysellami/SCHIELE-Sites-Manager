@@ -550,3 +550,86 @@ def site_list_filtered(request):
     }
 
     return render(request, 'sites/site_list_filtered.html', context)
+
+
+@login_required
+@require_http_methods(["GET"])
+def get_provinces_by_region(request):
+    """
+    API endpoint pour récupérer les provinces d'une région donnée
+    Utilisé pour les filtres dynamiques en cascade
+    """
+    region = request.GET.get('region', '').strip()
+
+    if not region:
+        # Si aucune région spécifiée, retourner toutes les provinces
+        provinces = Site.objects.values('province').annotate(
+            count=Count('id')
+        ).order_by('province')
+    else:
+        # Filtrer les provinces par région
+        provinces = Site.objects.filter(region=region).values('province').annotate(
+            count=Count('id')
+        ).order_by('province')
+
+    # Formater les données pour la réponse JSON
+    provinces_data = []
+    total_count = 0
+
+    for province_data in provinces:
+        provinces_data.append({
+            'name': province_data['province'],
+            'count': province_data['count']
+        })
+        total_count += province_data['count']
+
+    return JsonResponse({
+        'success': True,
+        'provinces': provinces_data,
+        'total_count': total_count,
+        'region': region
+    })
+
+
+@login_required
+@require_http_methods(["GET"])
+def get_filter_data(request):
+    """
+    API endpoint pour récupérer toutes les données de filtres
+    Optimisé pour éviter les requêtes multiples
+    """
+    # Récupérer toutes les régions avec leurs compteurs
+    regions = Site.objects.values('region').annotate(
+        count=Count('id')
+    ).order_by('region')
+
+    # Récupérer toutes les provinces avec leurs compteurs
+    provinces = Site.objects.values('province').annotate(
+        count=Count('id')
+    ).order_by('province')
+
+    # Récupérer les relations région-province
+    region_provinces = {}
+    region_province_data = Site.objects.values('region', 'province').annotate(
+        count=Count('id')
+    ).order_by('region', 'province')
+
+    for item in region_province_data:
+        region = item['region']
+        province = item['province']
+        count = item['count']
+
+        if region not in region_provinces:
+            region_provinces[region] = []
+
+        region_provinces[region].append({
+            'name': province,
+            'count': count
+        })
+
+    return JsonResponse({
+        'success': True,
+        'regions': [{'name': r['region'], 'count': r['count']} for r in regions],
+        'provinces': [{'name': p['province'], 'count': p['count']} for p in provinces],
+        'region_provinces': region_provinces
+    })

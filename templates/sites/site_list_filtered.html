@@ -294,6 +294,18 @@
         display: inline-flex;
         align-items: center;
     }
+
+    .loading-spinner {
+        margin-left: 8px;
+        color: #3b82f6;
+        font-size: 0.875rem;
+    }
+
+    .filter-group-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
     
     .sites-grid {
         padding: 2rem;
@@ -611,6 +623,9 @@
                 <div class="filter-group">
                     <div class="filter-group-title">
                         <i class="fas fa-map-pin me-2"></i>Provinces
+                        <span id="province-loading" class="loading-spinner" style="display: none;">
+                            <i class="fas fa-spinner fa-spin"></i>
+                        </span>
                     </div>
                     <div class="filter-tags" id="province-filters">
                         <div class="filter-tag active" data-filter="province" data-value="">
@@ -813,6 +828,10 @@ document.addEventListener('DOMContentLoaded', function() {
         search: ''
     };
 
+    // Cache pour les données de provinces par région
+    let provincesCache = {};
+    let allProvincesData = [];
+
     // Fonction pour vérifier si des filtres sont actifs
     function checkActiveFilters() {
         const hasActiveFilters = currentFilters.region || currentFilters.province ||
@@ -829,6 +848,25 @@ document.addEventListener('DOMContentLoaded', function() {
     // Initialisation
     initializeFilters();
     initializeSearch();
+    loadInitialFilterData();
+
+    // Charger les données initiales des filtres
+    async function loadInitialFilterData() {
+        try {
+            const response = await fetch('{% url "sites:api_filter_data" %}');
+            const data = await response.json();
+
+            if (data.success) {
+                // Stocker toutes les provinces pour référence
+                allProvincesData = data.provinces;
+
+                // Stocker les relations région-province dans le cache
+                provincesCache = data.region_provinces;
+            }
+        } catch (error) {
+            console.error('Erreur lors du chargement des données de filtres:', error);
+        }
+    }
 
     function initializeFilters() {
         // Gestionnaires d'événements pour les filtres
@@ -839,6 +877,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 // Mettre à jour le filtre actif
                 updateActiveFilter(filterType, filterValue, this);
+
+                // Si c'est un filtre région, mettre à jour les provinces
+                if (filterType === 'region') {
+                    updateProvinceFilter(filterValue);
+                }
 
                 // Appliquer les filtres
                 applyFilters();
@@ -856,6 +899,78 @@ document.addEventListener('DOMContentLoaded', function() {
             applyFilters();
             checkActiveFilters();
         });
+    }
+
+    // Fonction pour mettre à jour le filtre des provinces selon la région sélectionnée
+    async function updateProvinceFilter(selectedRegion) {
+        const provinceFilters = document.getElementById('province-filters');
+        const loadingSpinner = document.getElementById('province-loading');
+
+        // Afficher le spinner de chargement
+        loadingSpinner.style.display = 'inline-block';
+
+        try {
+            let provincesToShow = [];
+            let totalCount = 0;
+
+            if (!selectedRegion) {
+                // Aucune région sélectionnée, afficher toutes les provinces
+                provincesToShow = allProvincesData;
+                totalCount = allProvincesData.reduce((sum, p) => sum + p.count, 0);
+            } else {
+                // Région sélectionnée, utiliser le cache ou faire une requête
+                if (provincesCache[selectedRegion]) {
+                    provincesToShow = provincesCache[selectedRegion];
+                    totalCount = provincesToShow.reduce((sum, p) => sum + p.count, 0);
+                } else {
+                    // Faire une requête AJAX pour récupérer les provinces
+                    const response = await fetch(`{% url "sites:api_provinces_by_region" %}?region=${encodeURIComponent(selectedRegion)}`);
+                    const data = await response.json();
+
+                    if (data.success) {
+                        provincesToShow = data.provinces;
+                        totalCount = data.total_count;
+
+                        // Mettre en cache pour les prochaines fois
+                        provincesCache[selectedRegion] = provincesToShow;
+                    }
+                }
+            }
+
+            // Reconstruire les filtres de provinces
+            provinceFilters.innerHTML = `
+                <div class="filter-tag active" data-filter="province" data-value="">
+                    Toutes <span class="count">${totalCount}</span>
+                </div>
+            `;
+
+            // Ajouter les provinces spécifiques
+            provincesToShow.forEach(province => {
+                const provinceTag = document.createElement('div');
+                provinceTag.className = 'filter-tag';
+                provinceTag.setAttribute('data-filter', 'province');
+                provinceTag.setAttribute('data-value', province.name);
+                provinceTag.innerHTML = `${province.name} <span class="count">${province.count}</span>`;
+
+                // Ajouter l'événement click
+                provinceTag.addEventListener('click', function() {
+                    updateActiveFilter('province', province.name, this);
+                    applyFilters();
+                    checkActiveFilters();
+                });
+
+                provinceFilters.appendChild(provinceTag);
+            });
+
+            // Réinitialiser le filtre province actuel
+            currentFilters.province = '';
+
+        } catch (error) {
+            console.error('Erreur lors de la mise à jour des provinces:', error);
+        } finally {
+            // Masquer le spinner de chargement
+            loadingSpinner.style.display = 'none';
+        }
     }
 
     function updateActiveFilter(filterType, filterValue, clickedElement) {
@@ -927,7 +1042,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // Fonction pour effacer tous les filtres
-    window.clearAllFilters = function() {
+    window.clearAllFilters = async function() {
         // Réinitialiser les filtres
         currentFilters = {
             region: '',
@@ -950,8 +1065,14 @@ document.addEventListener('DOMContentLoaded', function() {
         // Vider la recherche
         document.getElementById('search-input').value = '';
 
+        // Remettre toutes les provinces (pas de région sélectionnée)
+        await updateProvinceFilter('');
+
         // Réappliquer les filtres
         applyFilters();
+
+        // Masquer le bouton d'effacement
+        document.getElementById('clear-filters').classList.remove('show');
     };
 
     // Gestionnaire pour les vues (table/cards)
@@ -971,35 +1092,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    // Fonction pour effacer tous les filtres
-    window.clearAllFilters = function() {
-        // Réinitialiser les filtres
-        currentFilters = {
-            region: '',
-            province: '',
-            statut: '',
-            type: '',
-            search: ''
-        };
 
-        // Réactiver tous les tags "Tous/Toutes"
-        document.querySelectorAll('.filter-tag').forEach(tag => {
-            tag.classList.remove('active');
-        });
-
-        document.querySelectorAll('.filter-tag[data-value=""]').forEach(tag => {
-            tag.classList.add('active');
-        });
-
-        // Vider la barre de recherche
-        document.getElementById('search-input').value = '';
-
-        // Réappliquer les filtres (tout afficher)
-        applyFilters();
-
-        // Masquer le bouton d'effacement
-        document.getElementById('clear-filters').classList.remove('show');
-    };
 
 
 

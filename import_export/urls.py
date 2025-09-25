@@ -9,7 +9,10 @@ urlpatterns = [
     
     # Imports (ancien système supprimé - utiliser sites/import/ à la place)
     
-    # Exports (ancien système supprimé - utiliser sites/export/ à la place)
+    # Exports - Système unifié
+    path('exports/', views.export_list, name='export_list'),
+    path('exports/<int:pk>/', views.export_detail, name='export_detail'),
+    path('exports/create/', views.create_export, name='create_export'),
 
     # Import Sites - Nouvelles URLs
     path('sites/import/', views.site_import_list, name='site_import_list'),
