@@ -103,13 +103,13 @@
             </div>
             
             <div class="flex space-x-3">
-                <a href="{% url 'import_export:create_import' %}" class="btn-primary">
+                <a href="{% url 'import_export:site_import_create' %}" class="btn-primary">
                     <i class="fas fa-plus mr-2"></i>
-                    Nouvel Import
+                    Nouvel Import Sites
                 </a>
-                <a href="{% url 'import_export:import_list' %}" class="btn-secondary">
+                <a href="{% url 'import_export:site_import_list' %}" class="btn-secondary">
                     <i class="fas fa-list mr-2"></i>
-                    Historique
+                    Historique Imports
                 </a>
             </div>
         </div>
@@ -140,13 +140,13 @@
             </div>
             
             <div class="flex space-x-3">
-                <a href="{% url 'import_export:create_export' %}" class="btn-primary">
-                    <i class="fas fa-plus mr-2"></i>
-                    Nouvel Export
+                <a href="{% url 'import_export:site_export_excel' %}" class="btn-primary">
+                    <i class="fas fa-download mr-2"></i>
+                    Export Sites Excel
                 </a>
-                <a href="{% url 'import_export:export_list' %}" class="btn-secondary">
-                    <i class="fas fa-list mr-2"></i>
-                    Historique
+                <a href="{% url 'import_export:site_export_excel_simple' %}" class="btn-secondary">
+                    <i class="fas fa-file-excel mr-2"></i>
+                    Export Simple
                 </a>
             </div>
         </div>
