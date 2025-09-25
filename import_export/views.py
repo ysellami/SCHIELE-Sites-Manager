@@ -43,51 +43,41 @@ from users.decorators import role_required
 @login_required
 def import_export_dashboard(request):
     """
-    Dashboard Import/Export
+    Dashboard Import/Export - Version refactorisée
     """
-    # Statistiques des imports
+    from .models import SiteImportSession
+    from sites.models import Site
+
+    # Statistiques des imports de sites
     import_stats = {
-        'total_imports': ImportJob.objects.count(),
-        'imports_mois': ImportJob.objects.filter(
+        'total_imports': SiteImportSession.objects.count(),
+        'imports_mois': SiteImportSession.objects.filter(
             date_creation__gte=timezone.now() - timedelta(days=30)
         ).count(),
-        'imports_termines': ImportJob.objects.filter(
-            statut=ImportJob.StatutImport.TERMINE
+        'imports_termines': SiteImportSession.objects.filter(
+            statut=SiteImportSession.StatutSession.TERMINE
         ).count(),
-        'imports_erreur': ImportJob.objects.filter(
-            statut=ImportJob.StatutImport.ERREUR
+        'imports_erreur': SiteImportSession.objects.filter(
+            statut=SiteImportSession.StatutSession.ERREUR
         ).count(),
     }
 
-    # Statistiques des exports
-    export_stats = {
-        'total_exports': ExportJob.objects.count(),
-        'exports_mois': ExportJob.objects.filter(
+    # Statistiques des sites
+    site_stats = {
+        'total_sites': Site.objects.count(),
+        'sites_actifs': Site.objects.filter(is_active=True).count(),
+        'sites_recents': Site.objects.filter(
             date_creation__gte=timezone.now() - timedelta(days=30)
-        ).count(),
-        'exports_termines': ExportJob.objects.filter(
-            statut=ExportJob.StatutExport.TERMINE
-        ).count(),
-        'exports_erreur': ExportJob.objects.filter(
-            statut=ExportJob.StatutExport.ERREUR
         ).count(),
     }
 
-    # Formats disponibles
-    formats_import = FormatImportExport.objects.filter(supports_import=True)
-    formats_export = FormatImportExport.objects.filter(supports_export=True)
-
-    # Jobs récents
-    imports_recents = ImportJob.objects.select_related('created_by').order_by('-date_creation')[:5]
-    exports_recents = ExportJob.objects.select_related('created_by').order_by('-date_creation')[:5]
+    # Sessions d'import récentes
+    imports_recents = SiteImportSession.objects.select_related('utilisateur').order_by('-date_creation')[:5]
 
     context = {
         'import_stats': import_stats,
-        'export_stats': export_stats,
-        'formats_import': formats_import,
-        'formats_export': formats_export,
+        'site_stats': site_stats,
         'imports_recents': imports_recents,
-        'exports_recents': exports_recents,
         'excel_available': EXCEL_AVAILABLE,
     }
 
