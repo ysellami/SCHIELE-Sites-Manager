@@ -10,10 +10,8 @@ from django.utils.translation import gettext_lazy as _
 from django.conf import settings
 import json
 import os
-import csv
 import io
 from datetime import timedelta
-from decimal import Decimal
 
 # Imports pour traitement des fichiers Excel
 try:
@@ -33,7 +31,7 @@ except ImportError:
     PANDAS_AVAILABLE = False
     from .services_simple import SimpleImportService as SiteImportService
 
-from .models import FormatImportExport, ImportJob, ExportJob, SiteImportSession
+from .models import FormatImportExport, ImportExportSession, SiteImportSession
 from sites.models import Site
 from tasks.models import Task
 from finance.models import Facture
@@ -43,22 +41,42 @@ from users.decorators import role_required
 @login_required
 def import_export_dashboard(request):
     """
-    Dashboard Import/Export - Version refactorisée
+    Dashboard Import/Export - Version refactorisée avec modèle unifié
     """
-    from .models import SiteImportSession
+    from .models import ImportExportSession
     from sites.models import Site
 
-    # Statistiques des imports de sites
+    # Statistiques des imports
     import_stats = {
-        'total_imports': SiteImportSession.objects.count(),
-        'imports_mois': SiteImportSession.objects.filter(
+        'total_imports': ImportExportSession.objects.filter(
+            type_operation=ImportExportSession.TypeOperation.IMPORT
+        ).count(),
+        'imports_mois': ImportExportSession.objects.filter(
+            type_operation=ImportExportSession.TypeOperation.IMPORT,
             date_creation__gte=timezone.now() - timedelta(days=30)
         ).count(),
-        'imports_termines': SiteImportSession.objects.filter(
-            statut=SiteImportSession.StatutSession.TERMINE
+        'imports_termines': ImportExportSession.objects.filter(
+            type_operation=ImportExportSession.TypeOperation.IMPORT,
+            statut=ImportExportSession.StatutOperation.TERMINE
         ).count(),
-        'imports_erreur': SiteImportSession.objects.filter(
-            statut=SiteImportSession.StatutSession.ERREUR
+        'imports_erreur': ImportExportSession.objects.filter(
+            type_operation=ImportExportSession.TypeOperation.IMPORT,
+            statut=ImportExportSession.StatutOperation.ERREUR
+        ).count(),
+    }
+
+    # Statistiques des exports
+    export_stats = {
+        'total_exports': ImportExportSession.objects.filter(
+            type_operation=ImportExportSession.TypeOperation.EXPORT
+        ).count(),
+        'exports_mois': ImportExportSession.objects.filter(
+            type_operation=ImportExportSession.TypeOperation.EXPORT,
+            date_creation__gte=timezone.now() - timedelta(days=30)
+        ).count(),
+        'exports_termines': ImportExportSession.objects.filter(
+            type_operation=ImportExportSession.TypeOperation.EXPORT,
+            statut=ImportExportSession.StatutOperation.TERMINE
         ).count(),
     }
 
@@ -67,17 +85,21 @@ def import_export_dashboard(request):
         'total_sites': Site.objects.count(),
         'sites_actifs': Site.objects.filter(is_active=True).count(),
         'sites_recents': Site.objects.filter(
-            date_creation__gte=timezone.now() - timedelta(days=30)
+            created_at__gte=timezone.now() - timedelta(days=30)
         ).count(),
     }
 
-    # Sessions d'import récentes
-    imports_recents = SiteImportSession.objects.select_related('utilisateur').order_by('-date_creation')[:5]
+    # Dernières opérations
+    dernieres_operations = ImportExportSession.objects.select_related(
+        'utilisateur'
+    ).order_by('-date_creation')[:5]
 
     context = {
         'import_stats': import_stats,
+        'export_stats': export_stats,
         'site_stats': site_stats,
-        'imports_recents': imports_recents,
+        'imports_recents': dernieres_operations,  # Garder le nom pour compatibilité template
+        'dernieres_operations': dernieres_operations,
         'excel_available': EXCEL_AVAILABLE,
     }
 
@@ -98,9 +120,9 @@ def export_list(request):
     """
     Liste des exports
     """
-    exports = ExportJob.objects.select_related(
-        'format_export', 'created_by'
-    ).order_by('-date_creation')
+    exports = ImportExportSession.objects.filter(
+        type_operation=ImportExportSession.TypeOperation.EXPORT
+    ).select_related('utilisateur').order_by('-date_creation')
 
     # Filtres
     statut = request.GET.get('statut', '')
@@ -133,16 +155,20 @@ def export_detail(request, pk):
     """
     Détail d'un export
     """
-    export_job = get_object_or_404(ExportJob, pk=pk)
+    export_session = get_object_or_404(
+        ImportExportSession,
+        pk=pk,
+        type_operation=ImportExportSession.TypeOperation.EXPORT
+    )
 
     context = {
-        'export_job': export_job,
+        'export_job': export_session,  # Garder le nom pour compatibilité template
         'can_download': (
-            export_job.statut == ExportJob.StatutExport.TERMINE and
-            export_job.fichier_resultat and
-            not export_job.is_expired
+            export_session.statut == ImportExportSession.StatutOperation.TERMINE and
+            export_session.fichier_resultat and
+            export_session.date_expiration and export_session.date_expiration > timezone.now()
         ),
-        'can_retry': export_job.statut == ExportJob.StatutExport.ERREUR,
+        'can_retry': export_session.statut == ImportExportSession.StatutOperation.ERREUR,
     }
 
     return render(request, 'import_export/export_detail.html', context)
@@ -170,30 +196,36 @@ def create_export(request):
         try:
             format_export = FormatImportExport.objects.get(id=format_id, supports_export=True)
 
-            # Créer l'export job
-            export_job = ExportJob.objects.create(
+            # Créer la session d'export
+            export_session = ImportExportSession.objects.create(
                 nom=nom,
                 description=description,
+                type_operation=ImportExportSession.TypeOperation.EXPORT,
                 type_donnees=type_donnees,
-                format_export=format_export,
-                date_debut=date_debut if date_debut else None,
-                date_fin=date_fin if date_fin else None,
-                created_by=request.user,
+                utilisateur=request.user,
+                parametres={
+                    'format_export_id': format_export.id,
+                    'format_nom': format_export.nom,
+                },
                 filtres={
                     'sites_ids': sites_ids,
                     'user_id': request.user.id,
+                    'date_debut': date_debut,
+                    'date_fin': date_fin,
                 }
             )
 
             # Ajouter les sites sélectionnés
             if sites_ids:
-                export_job.sites_inclus.set(sites_ids)
+                export_session.sites_inclus.set(sites_ids)
 
-            # Traiter l'export en arrière-plan
-            _process_export(export_job)
+            # TODO: Implémenter le traitement d'export pour ImportExportSession
+            # _process_export_session(export_session)
+            export_session.statut = ImportExportSession.StatutOperation.EN_ATTENTE
+            export_session.save()
 
             messages.success(request, _('Export créé avec succès.'))
-            return redirect('import_export:export_detail', pk=export_job.pk)
+            return redirect('import_export:export_detail', pk=export_session.pk)
 
         except FormatImportExport.DoesNotExist:
             messages.error(request, _('Format d\'export invalide.'))
@@ -206,19 +238,14 @@ def create_export(request):
 
     context = {
         'formats_export': formats_export,
-        'types_donnees': ExportJob.TypeDonnees.choices,
+        'types_donnees': ImportExportSession.TypeDonnees.choices,
         'sites': sites,
     }
 
     return render(request, 'import_export/create_export.html', context)
 
 
-
-# Ancien système d'import supprimé - utiliser le nouveau système site_import_*
-
-
-
-# ===== NOUVELLES VUES POUR L'IMPORT DES SITES =====
+# ===== VUES POUR L'IMPORT DES SITES =====
 
 @login_required
 @role_required(['manager', 'superviseur'])

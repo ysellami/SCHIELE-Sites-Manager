@@ -1,0 +1,474 @@
+{
+  "timestamp": "2025-09-25T16:31:52.707082+00:00",
+  "import_jobs": [],
+  "export_jobs": [
+    {
+      "id": 1,
+      "nom": "s",
+      "description": "s",
+      "type_donnees": "sites",
+      "format_export_id": 1,
+      "filtres": {
+        "sites_ids": [],
+        "user_id": 1
+      },
+      "date_debut": null,
+      "date_fin": null,
+      "statut": "erreur",
+      "progression": 0,
+      "fichier_resultat": "",
+      "taille_fichier": 0,
+      "nombre_enregistrements": 0,
+      "message_erreur": "openpyxl n'est pas install\u00e9",
+      "log_export": "",
+      "date_creation": "2025-09-22 21:11:30.267416+00:00",
+      "date_debut_traitement": "2025-09-22 21:11:30.336818+00:00",
+      "date_fin_traitement": "2025-09-22 21:11:30.402837+00:00",
+      "date_expiration": null,
+      "created_by_id": 1
+    }
+  ],
+  "site_import_sessions": [
+    {
+      "id": 8,
+      "nom": "Test Import Complet",
+      "description": "Test automatique du module d'import",
+      "fichier_excel": "imports/sites/test_import_sites_u4mV6Sz.xlsx",
+      "nom_feuille": "template_import_sites",
+      "statut": "termine",
+      "progression": 100,
+      "nb_lignes_total": 5,
+      "nb_lignes_analysees": 5,
+      "nb_lignes_valides": 0,
+      "nb_lignes_importees": 5,
+      "nb_erreurs": 0,
+      "nb_avertissements": 0,
+      "rapport_analyse": {
+        "nb_lignes": 5,
+        "nb_colonnes": 8,
+        "colonnes": [
+          "Libell\u00e9",
+          "R\u00e9gion",
+          "Province",
+          "Type_de_traitement",
+          "Capacit\u00e9_en_l/s",
+          "Chef_de_Projet",
+          "Responsable_Travaux",
+          "Commentaires"
+        ],
+        "echantillon_donnees": {
+          "Libell\u00e9": [
+            "Station Dessalement Agadir",
+            "Station D\u00e9min\u00e9ralisation Casablanca",
+            "Station Dessalement Dakhla"
+          ],
+          "R\u00e9gion": [
+            "Souss-Massa",
+            "Casablanca-Settat",
+            "Dakhla-Oued Ed-Dahab"
+          ],
+          "Province": [
+            "Agadir-Ida-Ou-Tanane",
+            "Casablanca",
+            "Oued Ed-Dahab"
+          ],
+          "Type_de_traitement": [
+            "Dessalement",
+            "D\u00e9min\u00e9ralisation",
+            "Dessalement"
+          ],
+          "Capacit\u00e9_en_l/s": [
+            "50.5",
+            "75.2",
+            "25.0"
+          ],
+          "Chef_de_Projet": [
+            "Ahmed Benali",
+            "Fatima Zahra",
+            "Omar Benjelloun"
+          ],
+          "Responsable_Travaux": [
+            "Mohamed Alami",
+            "Hassan Tazi",
+            "Aicha Mansouri"
+          ],
+          "Commentaires": [
+            "Station principale pour la r\u00e9gion d'Agadir",
+            "Station urbaine haute capacit\u00e9",
+            "Station pour le d\u00e9veloppement du Sud"
+          ]
+        }
+      },
+      "rapport_validation": {
+        "nb_lignes_total": 5,
+        "nb_lignes_valides": 5,
+        "nb_erreurs": 0,
+        "nb_avertissements": 0,
+        "erreurs": [],
+        "avertissements": []
+      },
+      "rapport_import": {
+        "sites_crees": 5,
+        "sites_mis_a_jour": 0,
+        "erreurs_import": [],
+        "message": "Import termin\u00e9: 5 sites cr\u00e9\u00e9s, 0 mis \u00e0 jour"
+      },
+      "fichier_erreurs": "",
+      "fichier_rapport": "",
+      "ignorer_doublons": false,
+      "mettre_a_jour_existants": true,
+      "valider_coordonnees": false,
+      "date_creation": "2025-09-25 11:02:50.048202+00:00",
+      "date_debut": "2025-09-25 11:02:50.380794+00:00",
+      "date_fin": "2025-09-25 11:02:50.530042+00:00",
+      "utilisateur_id": 1
+    },
+    {
+      "id": 7,
+      "nom": "ee",
+      "description": "eee",
+      "fichier_excel": "imports/sites/importDataSites_ZQeKGkg.xlsx",
+      "nom_feuille": "template_import_sites",
+      "statut": "termine",
+      "progression": 100,
+      "nb_lignes_total": 160,
+      "nb_lignes_analysees": 160,
+      "nb_lignes_valides": 0,
+      "nb_lignes_importees": 160,
+      "nb_erreurs": 0,
+      "nb_avertissements": 0,
+      "rapport_analyse": {
+        "nb_lignes": 160,
+        "nb_colonnes": 39,
+        "colonnes": [
+          "R\u00e9gion",
+          "Province",
+          "Libell\u00e9",
+          "Type_de_traitement",
+          "Capacit\u00e9_en_l/s",
+          "Date_d'OS",
+          "Date_dernier_Forage",
+          "Essais_de_pompage",
+          "Analyse_de_la_qualit\u00e9_d'eau",
+          "Validation_d\u00e9finitive_du_site_par_la_CLS",
+          "GC_D\u00e9but",
+          "GC_Fin",
+          "Raccordement_EB_D\u00e9but",
+          "Raccordement_EB_Fin",
+          "Hydraulique_interne_D\u00e9but",
+          "Hydraulique_interne_Fin",
+          "Raccordement_ET_D\u00e9but",
+          "Raccordement_ET_Fin",
+          "Rejet_D\u00e9but",
+          "Rejet_Fin",
+          "R\u00e9ception_devis_Raccord_Elec",
+          "Raccord_Elec_D\u00e9but",
+          "Raccord_Elec_Fin",
+          "Raccord_Elec_Pose_Compteur",
+          "Mise_En_Service_D\u00e9but",
+          "Mise_En_Service_Fin",
+          "Mise_En_Eau",
+          "Situation_forage",
+          "Commentaires",
+          "R\u00e9ception_provisoire",
+          "Chef_de_Projet",
+          "Responsable_Travaux",
+          "PV_pr\u00e9vue",
+          "Date_de_Fin_Contractuelle",
+          "Date_de_fin_pr\u00e9vue",
+          "D\u00e9lai_globale",
+          "D\u00e9passement",
+          "Risque_de_p\u00e9nalit\u00e9",
+          "Criticit\u00e9"
+        ],
+        "echantillon_donnees": {
+          "R\u00e9gion": [
+            "Casablanca-Settat",
+            "Casablanca-Settat",
+            "Casablanca-Settat"
+          ],
+          "Province": [
+            "Mohammadia",
+            "Mohammadia",
+            "Nouaceur"
+          ],
+          "Libell\u00e9": [
+            "Station DEM de: 10 situ\u00e9 \u00e0: Ain Tekki R\u00e9gion: CS Province: Mohammadia",
+            "Station DEM de: 10 situ\u00e9 \u00e0: Ain Tekki R\u00e9gion: CS Province: Mohammadia",
+            "Station DEM de: 3 situ\u00e9 \u00e0: Ouled Saleh R\u00e9gion: CS Province: NOUCER"
+          ],
+          "Type_de_traitement": [
+            "D\u00e9min\u00e9ralisation",
+            "D\u00e9min\u00e9ralisation",
+            "D\u00e9min\u00e9ralisation"
+          ],
+          "Capacit\u00e9_en_l/s": [
+            "10",
+            "10",
+            "3"
+          ],
+          "Date_d'OS": [],
+          "Date_dernier_Forage": [
+            "2025-04-27 00:00:00",
+            "2025-04-27 00:00:00",
+            "2025-02-04 00:00:00"
+          ],
+          "Essais_de_pompage": [
+            "2025-05-01 00:00:00",
+            "2025-05-01 00:00:00",
+            "2025-02-08 00:00:00"
+          ],
+          "Analyse_de_la_qualit\u00e9_d'eau": [
+            "2025-05-09 00:00:00",
+            "2025-05-09 00:00:00",
+            "2025-02-21 00:00:00"
+          ],
+          "Validation_d\u00e9finitive_du_site_par_la_CLS": [],
+          "GC_D\u00e9but": [
+            "2025-05-17 00:00:00",
+            "2025-05-17 00:00:00",
+            "2025-04-27 00:00:00"
+          ],
+          "GC_Fin": [
+            "2025-05-30 00:00:00",
+            "2025-05-30 00:00:00",
+            "2025-05-14 00:00:00"
+          ],
+          "Raccordement_EB_D\u00e9but": [
+            "2025-05-31 00:00:00",
+            "2025-05-31 00:00:00",
+            "2025-05-17 00:00:00"
+          ],
+          "Raccordement_EB_Fin": [
+            "2025-06-20 00:00:00",
+            "2025-06-20 00:00:00",
+            "2025-06-06 00:00:00"
+          ],
+          "Hydraulique_interne_D\u00e9but": [
+            "2025-05-31 00:00:00",
+            "2025-05-31 00:00:00",
+            "2025-05-17 00:00:00"
+          ],
+          "Hydraulique_interne_Fin": [
+            "2025-06-20 00:00:00",
+            "2025-06-20 00:00:00",
+            "2025-06-06 00:00:00"
+          ],
+          "Raccordement_ET_D\u00e9but": [
+            "2025-05-31 00:00:00",
+            "2025-05-31 00:00:00",
+            "2025-05-17 00:00:00"
+          ],
+          "Raccordement_ET_Fin": [
+            "2025-06-20 00:00:00",
+            "2025-06-20 00:00:00",
+            "2025-06-06 00:00:00"
+          ],
+          "Rejet_D\u00e9but": [
+            "2025-05-31 00:00:00",
+            "2025-05-31 00:00:00",
+            "2025-05-17 00:00:00"
+          ],
+          "Rejet_Fin": [
+            "2025-06-20 00:00:00",
+            "2025-06-20 00:00:00",
+            "2025-06-06 00:00:00"
+          ],
+          "R\u00e9ception_devis_Raccord_Elec": [
+            "2025-05-30 00:00:00",
+            "2025-05-30 00:00:00",
+            "29/02/2025"
+          ],
+          "Raccord_Elec_D\u00e9but": [
+            "2025-06-10 00:00:00",
+            "2025-06-23 00:00:00"
+          ],
+          "Raccord_Elec_Fin": [
+            "2025-07-05 00:00:00",
+            "2025-07-05 00:00:00"
+          ],
+          "Raccord_Elec_Pose_Compteur": [
+            "2025-08-01 00:00:00",
+            "2025-08-01 00:00:00",
+            "2025-06-04 00:00:00"
+          ],
+          "Mise_En_Service_D\u00e9but": [
+            "2025-07-20 00:00:00",
+            "2025-07-20 00:00:00",
+            "2025-06-11 00:00:00"
+          ],
+          "Mise_En_Service_Fin": [
+            "2025-08-04 00:00:00",
+            "2025-08-04 00:00:00",
+            "2025-06-29 00:00:00"
+          ],
+          "Mise_En_Eau": [
+            "2025-08-30 00:00:00",
+            "2025-08-30 00:00:00",
+            ""
+          ],
+          "Situation_forage": [],
+          "Commentaires": [
+            "Retard de 13 jours MT / 0 jours fin projet",
+            "Attente trac\u00e9 adduction valid\u00e9 par le distributeur/ Emission devis MT le 06/06/ Livraison de l'osmose inverse pr\u00e9vu le 26/06/ Le point de raccordement \u00e0 d\u00e9finir / Attente validation pour le point de rejet --> Tj d'actualit\u00e9 + point d'adduction ET \u00e0 valider /  Point de rejet valid\u00e9 et le PA ET a valider le 11/07/2025",
+            "Retard de 3 jours livraison station / 0 jours fin projet"
+          ],
+          "R\u00e9ception_provisoire": [],
+          "Chef_de_Projet": [],
+          "Responsable_Travaux": [],
+          "PV_pr\u00e9vue": [],
+          "Date_de_Fin_Contractuelle": [],
+          "Date_de_fin_pr\u00e9vue": [],
+          "D\u00e9lai_globale": [],
+          "D\u00e9passement": [],
+          "Risque_de_p\u00e9nalit\u00e9": [],
+          "Criticit\u00e9": []
+        }
+      },
+      "rapport_validation": {
+        "nb_lignes_total": 160,
+        "nb_lignes_valides": 160,
+        "nb_erreurs": 0,
+        "nb_avertissements": 0,
+        "erreurs": [],
+        "avertissements": []
+      },
+      "rapport_import": {
+        "sites_crees": 160,
+        "sites_mis_a_jour": 0,
+        "erreurs_import": [],
+        "message": "Import termin\u00e9: 160 sites cr\u00e9\u00e9s, 0 mis \u00e0 jour"
+      },
+      "fichier_erreurs": "",
+      "fichier_rapport": "",
+      "ignorer_doublons": true,
+      "mettre_a_jour_existants": false,
+      "valider_coordonnees": false,
+      "date_creation": "2025-09-25 09:51:42.780186+00:00",
+      "date_debut": "2025-09-25 09:56:14.195090+00:00",
+      "date_fin": "2025-09-25 09:56:14.543086+00:00",
+      "utilisateur_id": 1
+    },
+    {
+      "id": 6,
+      "nom": "Test Import Complet",
+      "description": "Test automatique du module d'import",
+      "fichier_excel": "imports/sites/test_import_sites.xlsx",
+      "nom_feuille": "template_import_sites",
+      "statut": "termine",
+      "progression": 100,
+      "nb_lignes_total": 5,
+      "nb_lignes_analysees": 5,
+      "nb_lignes_valides": 0,
+      "nb_lignes_importees": 5,
+      "nb_erreurs": 0,
+      "nb_avertissements": 0,
+      "rapport_analyse": {
+        "nb_lignes": 5,
+        "nb_colonnes": 8,
+        "colonnes": [
+          "Libell\u00e9",
+          "R\u00e9gion",
+          "Province",
+          "Type_de_traitement",
+          "Capacit\u00e9_en_l/s",
+          "Chef_de_Projet",
+          "Responsable_Travaux",
+          "Commentaires"
+        ],
+        "echantillon_donnees": {
+          "Libell\u00e9": [
+            "Station Dessalement Agadir",
+            "Station D\u00e9min\u00e9ralisation Casablanca",
+            "Station Dessalement Dakhla"
+          ],
+          "R\u00e9gion": [
+            "Souss-Massa",
+            "Casablanca-Settat",
+            "Dakhla-Oued Ed-Dahab"
+          ],
+          "Province": [
+            "Agadir-Ida-Ou-Tanane",
+            "Casablanca",
+            "Oued Ed-Dahab"
+          ],
+          "Type_de_traitement": [
+            "Dessalement",
+            "D\u00e9min\u00e9ralisation",
+            "Dessalement"
+          ],
+          "Capacit\u00e9_en_l/s": [
+            "50.5",
+            "75.2",
+            "25.0"
+          ],
+          "Chef_de_Projet": [
+            "Ahmed Benali",
+            "Fatima Zahra",
+            "Omar Benjelloun"
+          ],
+          "Responsable_Travaux": [
+            "Mohamed Alami",
+            "Hassan Tazi",
+            "Aicha Mansouri"
+          ],
+          "Commentaires": [
+            "Station principale pour la r\u00e9gion d'Agadir",
+            "Station urbaine haute capacit\u00e9",
+            "Station pour le d\u00e9veloppement du Sud"
+          ]
+        }
+      },
+      "rapport_validation": {
+        "nb_lignes_total": 5,
+        "nb_lignes_valides": 5,
+        "nb_erreurs": 0,
+        "nb_avertissements": 0,
+        "erreurs": [],
+        "avertissements": []
+      },
+      "rapport_import": {
+        "sites_crees": 5,
+        "sites_mis_a_jour": 0,
+        "erreurs_import": [],
+        "message": "Import termin\u00e9: 5 sites cr\u00e9\u00e9s, 0 mis \u00e0 jour"
+      },
+      "fichier_erreurs": "",
+      "fichier_rapport": "",
+      "ignorer_doublons": false,
+      "mettre_a_jour_existants": true,
+      "valider_coordonnees": false,
+      "date_creation": "2025-09-25 08:41:14.312130+00:00",
+      "date_debut": "2025-09-25 08:41:15.428382+00:00",
+      "date_fin": "2025-09-25 08:41:16.083986+00:00",
+      "utilisateur_id": 1
+    },
+    {
+      "id": 5,
+      "nom": "Test Upload",
+      "description": "Test d'upload de fichier",
+      "fichier_excel": "imports/sites/test_o8YnCee.xlsx",
+      "nom_feuille": "template_import_sites",
+      "statut": "initialise",
+      "progression": 0,
+      "nb_lignes_total": 0,
+      "nb_lignes_analysees": 0,
+      "nb_lignes_valides": 0,
+      "nb_lignes_importees": 0,
+      "nb_erreurs": 0,
+      "nb_avertissements": 0,
+      "rapport_analyse": {},
+      "rapport_validation": {},
+      "rapport_import": {},
+      "fichier_erreurs": "",
+      "fichier_rapport": "",
+      "ignorer_doublons": true,
+      "mettre_a_jour_existants": false,
+      "valider_coordonnees": true,
+      "date_creation": "2025-09-25 08:38:06.214945+00:00",
+      "date_debut": null,
+      "date_fin": null,
+      "utilisateur_id": 1
+    }
+  ]
+}
