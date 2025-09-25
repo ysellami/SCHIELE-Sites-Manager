@@ -26,10 +26,12 @@ except ImportError:
 try:
     import pandas as pd
     PANDAS_AVAILABLE = True
-    from .services import SiteImportService
+    from .services import SiteImportService, SiteExportService
 except ImportError:
     PANDAS_AVAILABLE = False
     from .services_simple import SimpleImportService as SiteImportService
+    # Fallback pour SiteExportService si pandas n'est pas disponible
+    SiteExportService = None
 
 from .models import FormatImportExport, ImportExportSession, SiteImportSession
 from sites.models import Site
@@ -527,6 +529,10 @@ def site_export_excel(request):
                 return redirect('import_export:site_export_excel')
 
             # Créer le service d'export
+            if SiteExportService is None:
+                messages.error(request, "Service d'export non disponible. Veuillez installer pandas.")
+                return redirect('import_export:site_export_excel')
+
             service = SiteExportService()
 
             # Exporter les sites
