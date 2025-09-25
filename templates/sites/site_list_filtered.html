@@ -306,6 +306,16 @@
         align-items: center;
         justify-content: space-between;
     }
+
+    .filter-group.filtered {
+        border-left: 4px solid #3b82f6;
+        background: linear-gradient(135deg, #f0f9ff, #ffffff);
+    }
+
+    .filter-group.filtered .filter-group-title {
+        color: #1e40af;
+        font-weight: 600;
+    }
     
     .sites-grid {
         padding: 2rem;
@@ -937,33 +947,59 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             }
 
-            // Reconstruire les filtres de provinces
-            provinceFilters.innerHTML = `
+            // Maintenir le design existant - Reconstruire les boutons provinces avec le même style
+            let provinceHTML = `
                 <div class="filter-tag active" data-filter="province" data-value="">
                     Toutes <span class="count">${totalCount}</span>
                 </div>
             `;
 
-            // Ajouter les provinces spécifiques
+            // Ajouter les provinces spécifiques avec le même design
             provincesToShow.forEach(province => {
-                const provinceTag = document.createElement('div');
-                provinceTag.className = 'filter-tag';
-                provinceTag.setAttribute('data-filter', 'province');
-                provinceTag.setAttribute('data-value', province.name);
-                provinceTag.innerHTML = `${province.name} <span class="count">${province.count}</span>`;
+                provinceHTML += `
+                    <div class="filter-tag" data-filter="province" data-value="${province.name}">
+                        ${province.name} <span class="count">${province.count}</span>
+                    </div>
+                `;
+            });
 
-                // Ajouter l'événement click
-                provinceTag.addEventListener('click', function() {
-                    updateActiveFilter('province', province.name, this);
+            // Mettre à jour le contenu en conservant le design
+            provinceFilters.innerHTML = provinceHTML;
+
+            // Réattacher les événements click aux nouveaux boutons
+            provinceFilters.querySelectorAll('.filter-tag').forEach(tag => {
+                tag.addEventListener('click', function() {
+                    const filterType = this.dataset.filter;
+                    const filterValue = this.dataset.value;
+
+                    updateActiveFilter(filterType, filterValue, this);
                     applyFilters();
                     checkActiveFilters();
                 });
-
-                provinceFilters.appendChild(provinceTag);
             });
 
             // Réinitialiser le filtre province actuel
             currentFilters.province = '';
+
+            // Ajouter indication visuelle si les provinces sont filtrées par région
+            const provinceGroup = provinceFilters.closest('.filter-group');
+            if (selectedRegion) {
+                provinceGroup.classList.add('filtered');
+                provinceGroup.querySelector('.filter-group-title').innerHTML = `
+                    <span><i class="fas fa-map-pin me-2"></i>Provinces (${selectedRegion})</span>
+                    <span id="province-loading" class="loading-spinner" style="display: none;">
+                        <i class="fas fa-spinner fa-spin"></i>
+                    </span>
+                `;
+            } else {
+                provinceGroup.classList.remove('filtered');
+                provinceGroup.querySelector('.filter-group-title').innerHTML = `
+                    <span><i class="fas fa-map-pin me-2"></i>Provinces</span>
+                    <span id="province-loading" class="loading-spinner" style="display: none;">
+                        <i class="fas fa-spinner fa-spin"></i>
+                    </span>
+                `;
+            }
 
         } catch (error) {
             console.error('Erreur lors de la mise à jour des provinces:', error);
