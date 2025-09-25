@@ -863,7 +863,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Charger les données initiales des filtres
     async function loadInitialFilterData() {
         try {
-            const response = await fetch('{% url "sites:api_filter_data" %}');
+            const response = await fetch('/sites/api/filters/');
             const data = await response.json();
 
             if (data.success) {
