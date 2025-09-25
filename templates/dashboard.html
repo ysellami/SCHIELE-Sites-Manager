@@ -111,8 +111,8 @@
                 <i class="fas fa-chart-area mr-2 text-blue-600"></i>
                 Évolution des projets
             </h2>
-            <div class="h-64 bg-gray-50 rounded-lg flex items-center justify-center">
-                <p class="text-gray-500">Graphique à implémenter</p>
+            <div class="chart-container">
+                <canvas id="evolutionChart"></canvas>
             </div>
         </div>
         
@@ -205,4 +205,108 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Graphique d'évolution des projets
+    const ctx = document.getElementById('evolutionChart').getContext('2d');
+
+    const evolutionChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [
+                {% for item in evolution_sites %}
+                '{{ item.mois }}'{% if not forloop.last %},{% endif %}
+                {% endfor %}
+            ],
+            datasets: [{
+                label: 'Nombre de sites',
+                data: [
+                    {% for item in evolution_sites %}
+                    {{ item.count }}{% if not forloop.last %},{% endif %}
+                    {% endfor %}
+                ],
+                borderColor: '#3b82f6',
+                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4,
+                pointBackgroundColor: '#3b82f6',
+                pointBorderColor: '#ffffff',
+                pointBorderWidth: 2,
+                pointRadius: 6,
+                pointHoverRadius: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                    titleColor: '#ffffff',
+                    bodyColor: '#ffffff',
+                    borderColor: '#3b82f6',
+                    borderWidth: 1,
+                    cornerRadius: 8,
+                    displayColors: false,
+                    callbacks: {
+                        title: function(context) {
+                            return 'Mois: ' + context[0].label;
+                        },
+                        label: function(context) {
+                            return 'Sites: ' + context.parsed.y;
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    grid: {
+                        display: false
+                    },
+                    ticks: {
+                        color: '#6b7280',
+                        font: {
+                            size: 12
+                        }
+                    }
+                },
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.05)'
+                    },
+                    ticks: {
+                        color: '#6b7280',
+                        font: {
+                            size: 12
+                        },
+                        callback: function(value) {
+                            return Math.floor(value);
+                        }
+                    }
+                }
+            },
+            interaction: {
+                intersect: false,
+                mode: 'index'
+            },
+            elements: {
+                point: {
+                    hoverBackgroundColor: '#1d4ed8'
+                }
+            }
+        }
+    });
+
+    // Animation d'entrée
+    evolutionChart.update('active');
+});
+</script>
 {% endblock %}

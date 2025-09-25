@@ -14,42 +14,39 @@ from users.models import User
 @login_required
 def dashboard_view(request):
     """
-    Vue principale du dashboard avec tous les KPIs
+    Vue principale du dashboard avec tous les KPIs optimisée
     """
-    # KPIs Sites
-    total_sites = Site.objects.count()
-    sites_operationnels = Site.objects.filter(
-        statut__in=['livre', 'receptionne']
-    ).count()
-    sites_en_cours = Site.objects.filter(
-        statut__in=['en_execution', 'mise_en_service', 'mise_en_eau']
-    ).count()
-    sites_en_retard = Site.objects.filter(
-        date_de_fin_contractuelle__lt=timezone.now().date(),
-        statut__in=['en_preparation', 'en_execution', 'mise_en_service']
-    ).count()
-    sites_mise_en_service = Site.objects.filter(
-        mise_en_eau__isnull=False,
-        mise_en_eau__lte=timezone.now().date()
-    ).count()
+    today = timezone.now().date()
 
-    # Avancement moyen
-    avancement_moyen = Site.objects.aggregate(
-        avg_avancement=Avg('avancement')
-    )['avg_avancement'] or 0
-
-    # KPIs Financiers
-    budget_total = Site.objects.aggregate(
-        total_budget=Sum('budget_previsionnel')
-    )['total_budget'] or Decimal('0')
-
-    montant_facture_total = Site.objects.aggregate(
-        total_facture=Sum('montant_facture')
-    )['total_facture'] or Decimal('0')
-
-    montant_paye_total = Site.objects.aggregate(
+    # KPIs Sites - Optimisation avec une seule requête agrégée
+    site_stats = Site.objects.aggregate(
+        total_sites=Count('id'),
+        sites_operationnels=Count('id', filter=Q(statut__in=['livre', 'receptionne'])),
+        sites_en_cours=Count('id', filter=Q(statut__in=['en_execution', 'mise_en_service', 'mise_en_eau'])),
+        sites_en_retard=Count('id', filter=Q(
+            date_de_fin_contractuelle__lt=today,
+            statut__in=['en_preparation', 'en_execution', 'mise_en_service']
+        )),
+        sites_mise_en_service=Count('id', filter=Q(
+            mise_en_eau__isnull=False,
+            mise_en_eau__lte=today
+        )),
+        avg_avancement=Avg('avancement'),
+        total_budget=Sum('budget_previsionnel'),
+        total_facture=Sum('montant_facture'),
         total_paye=Sum('montant_paye')
-    )['total_paye'] or Decimal('0')
+    )
+
+    # Extraire les valeurs avec des valeurs par défaut
+    total_sites = site_stats['total_sites'] or 0
+    sites_operationnels = site_stats['sites_operationnels'] or 0
+    sites_en_cours = site_stats['sites_en_cours'] or 0
+    sites_en_retard = site_stats['sites_en_retard'] or 0
+    sites_mise_en_service = site_stats['sites_mise_en_service'] or 0
+    avancement_moyen = site_stats['avg_avancement'] or 0
+    budget_total = site_stats['total_budget'] or Decimal('0')
+    montant_facture_total = site_stats['total_facture'] or Decimal('0')
+    montant_paye_total = site_stats['total_paye'] or Decimal('0')
 
     # Taux de facturation et encaissement
     taux_facturation = 0
@@ -145,10 +142,27 @@ def dashboard_view(request):
     # Données pour les graphiques
     # Évolution mensuelle des sites (6 derniers mois)
     evolution_sites = []
-    for i in range(6):
-        date_fin = timezone.now().date().replace(day=1) - timedelta(days=i*30)
-        date_debut = date_fin.replace(day=1)
+    today = timezone.now().date()
 
+    for i in range(6):
+        # Calculer la date de fin du mois (i mois en arrière)
+        if i == 0:
+            date_fin = today
+        else:
+            # Premier jour du mois actuel moins i mois
+            year = today.year
+            month = today.month - i
+            if month <= 0:
+                month += 12
+                year -= 1
+            date_fin = timezone.datetime(year, month, 1).date()
+            # Dernier jour du mois
+            if month == 12:
+                date_fin = date_fin.replace(year=year+1, month=1, day=1) - timedelta(days=1)
+            else:
+                date_fin = date_fin.replace(month=month+1, day=1) - timedelta(days=1)
+
+        # Compter les sites créés jusqu'à cette date
         sites_count = Site.objects.filter(
             created_at__date__lte=date_fin
         ).count()
@@ -158,7 +172,7 @@ def dashboard_view(request):
             'count': sites_count
         })
 
-    evolution_sites.reverse()
+    evolution_sites.reverse()  # Ordre chronologique
 
     # Répartition par statut pour le graphique en camembert
     statuts_data = Site.objects.values('statut').annotate(
@@ -202,7 +216,6 @@ def dashboard_view(request):
 
         # Métadonnées
         'derniere_maj': timezone.now(),
-        'user_role': request.user.role,
     }
 
     return render(request, 'dashboard.html', context)

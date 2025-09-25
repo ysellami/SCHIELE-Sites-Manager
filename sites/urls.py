@@ -4,7 +4,8 @@ from . import views
 app_name = 'sites'
 
 urlpatterns = [
-    path('', views.site_list_filtered, name='list'),
+    path('', views.site_list, name='list'),
+    path('complete/', views.site_list, name='list_complete'),
     path('filtered/', views.site_list_filtered, name='list_filtered'),
     path('export/', views.site_export, name='export'),
     path('create/', views.site_create, name='create'),

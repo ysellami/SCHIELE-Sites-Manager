@@ -1,0 +1,489 @@
+{% extends 'base.html' %}
+
+{% block title %}Liste Complète des Sites - Schiele Maroc{% endblock %}
+
+{% block extra_css %}
+<style>
+    .filters-container {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 16px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        color: white;
+    }
+    
+    .filter-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+    
+    .filter-group {
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .filter-label {
+        font-size: 0.875rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        color: rgba(255, 255, 255, 0.9);
+    }
+    
+    .filter-input {
+        padding: 0.75rem;
+        border: 2px solid rgba(255, 255, 255, 0.2);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+        font-size: 0.875rem;
+        transition: all 0.3s ease;
+    }
+    
+    .filter-input:focus {
+        outline: none;
+        border-color: rgba(255, 255, 255, 0.5);
+        background: rgba(255, 255, 255, 0.2);
+    }
+    
+    .filter-input::placeholder {
+        color: rgba(255, 255, 255, 0.7);
+    }
+    
+    .filter-input option {
+        background: #4a5568;
+        color: white;
+    }
+    
+    .filter-actions {
+        display: flex;
+        gap: 1rem;
+        margin-top: 1.5rem;
+        justify-content: flex-end;
+    }
+    
+    .btn-filter {
+        padding: 0.75rem 1.5rem;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-filter:hover {
+        background: rgba(255, 255, 255, 0.2);
+        border-color: rgba(255, 255, 255, 0.5);
+    }
+    
+    .btn-filter.primary {
+        background: rgba(59, 130, 246, 0.8);
+        border-color: #3b82f6;
+    }
+    
+    .btn-filter.primary:hover {
+        background: #3b82f6;
+    }
+    
+    .sites-table {
+        width: 100%;
+        background: white;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+    
+    .sites-table th {
+        background: #f8fafc;
+        padding: 1rem;
+        text-align: left;
+        font-weight: 600;
+        color: #374151;
+        border-bottom: 1px solid #e5e7eb;
+    }
+    
+    .sites-table td {
+        padding: 1rem;
+        border-bottom: 1px solid #f3f4f6;
+        vertical-align: middle;
+    }
+    
+    .sites-table tbody tr:hover {
+        background: #f9fafb;
+    }
+    
+    .site-code {
+        font-family: 'Monaco', 'Menlo', monospace;
+        font-weight: bold;
+        color: #3b82f6;
+        font-size: 0.875rem;
+    }
+    
+    .site-name {
+        font-weight: 600;
+        color: #111827;
+        margin-bottom: 0.25rem;
+    }
+    
+    .site-location {
+        font-size: 0.875rem;
+        color: #6b7280;
+    }
+    
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    
+    .status-non_lance { background: #f3f4f6; color: #374151; }
+    .status-en_preparation { background: #fef3c7; color: #92400e; }
+    .status-en_execution { background: #dbeafe; color: #1e40af; }
+    .status-mise_en_service { background: #d1fae5; color: #065f46; }
+    .status-mise_en_eau { background: #bfdbfe; color: #1e3a8a; }
+    .status-livre { background: #dcfce7; color: #166534; }
+    .status-receptionne { background: #d1fae5; color: #047857; }
+    .status-bloque { background: #fee2e2; color: #991b1b; }
+    
+    .progress-bar {
+        width: 60px;
+        height: 8px;
+        background: #e5e7eb;
+        border-radius: 4px;
+        overflow: hidden;
+    }
+    
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #3b82f6, #10b981);
+        transition: width 0.3s ease;
+    }
+    
+    .capacity-badge {
+        background: #f0f9ff;
+        color: #0369a1;
+        padding: 0.25rem 0.5rem;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+    
+    .chef-projet {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .chef-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #3b82f6;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: bold;
+        font-size: 0.75rem;
+    }
+    
+    .results-info {
+        background: white;
+        padding: 1rem 1.5rem;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+        display: flex;
+        justify-content: between;
+        align-items: center;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- En-tête -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1">Liste Complète des Sites</h1>
+            <p class="text-muted">Gestion avancée avec filtres complets</p>
+        </div>
+        <div>
+            <a href="{% url 'sites:create' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Nouveau Site
+            </a>
+        </div>
+    </div>
+
+    <!-- Filtres avancés -->
+    <div class="filters-container">
+        <h3 class="mb-0">
+            <i class="fas fa-filter me-2"></i>Filtres Avancés
+        </h3>
+        
+        <form method="GET" id="filtersForm">
+            <div class="filter-grid">
+                <!-- Recherche -->
+                <div class="filter-group">
+                    <label class="filter-label">Recherche</label>
+                    <input type="text" name="search" class="filter-input" 
+                           placeholder="Code, nom, région..." 
+                           value="{{ current_filters.search }}">
+                </div>
+                
+                <!-- Chef de projet -->
+                <div class="filter-group">
+                    <label class="filter-label">Chef de Projet</label>
+                    <select name="chef_projet" class="filter-input">
+                        <option value="">Tous les chefs de projet</option>
+                        {% for chef in chefs_projet %}
+                        <option value="{{ chef.id }}" 
+                                {% if current_filters.chef_projet == chef.id|stringformat:"s" %}selected{% endif %}>
+                            {{ chef.get_full_name|default:chef.username }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Région -->
+                <div class="filter-group">
+                    <label class="filter-label">Région</label>
+                    <select name="region" class="filter-input">
+                        <option value="">Toutes les régions</option>
+                        {% for region in regions %}
+                        <option value="{{ region }}" 
+                                {% if current_filters.region == region %}selected{% endif %}>
+                            {{ region }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Province -->
+                <div class="filter-group">
+                    <label class="filter-label">Province</label>
+                    <select name="province" class="filter-input">
+                        <option value="">Toutes les provinces</option>
+                        {% for province in provinces %}
+                        <option value="{{ province }}" 
+                                {% if current_filters.province == province %}selected{% endif %}>
+                            {{ province }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Type -->
+                <div class="filter-group">
+                    <label class="filter-label">Type de Traitement</label>
+                    <select name="type" class="filter-input">
+                        <option value="">Tous les types</option>
+                        {% for value, label in types %}
+                        <option value="{{ value }}" 
+                                {% if current_filters.type == value %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Capacité Min -->
+                <div class="filter-group">
+                    <label class="filter-label">Capacité Min (L/s)</label>
+                    <input type="number" name="capacite_min" class="filter-input" 
+                           placeholder="Ex: 10" step="0.1"
+                           value="{{ current_filters.capacite_min }}">
+                </div>
+                
+                <!-- Capacité Max -->
+                <div class="filter-group">
+                    <label class="filter-label">Capacité Max (L/s)</label>
+                    <input type="number" name="capacite_max" class="filter-input" 
+                           placeholder="Ex: 1000" step="0.1"
+                           value="{{ current_filters.capacite_max }}">
+                </div>
+                
+                <!-- Statut -->
+                <div class="filter-group">
+                    <label class="filter-label">Statut</label>
+                    <select name="statut" class="filter-input">
+                        <option value="">Tous les statuts</option>
+                        {% for value, label in statuts %}
+                        <option value="{{ value }}" 
+                                {% if current_filters.statut == value %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            
+            <div class="filter-actions">
+                <button type="button" class="btn-filter" onclick="clearFilters()">
+                    <i class="fas fa-times me-2"></i>Effacer
+                </button>
+                <button type="submit" class="btn-filter primary">
+                    <i class="fas fa-search me-2"></i>Filtrer
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Informations sur les résultats -->
+    <div class="results-info">
+        <div>
+            <strong>{{ page_obj.paginator.count }}</strong> site(s) trouvé(s)
+            {% if page_obj.paginator.count != stats.total %}
+            sur {{ stats.total }} au total
+            {% endif %}
+        </div>
+        <div>
+            Page {{ page_obj.number }} sur {{ page_obj.paginator.num_pages }}
+        </div>
+    </div>
+
+    <!-- Tableau des sites -->
+    <div class="table-responsive">
+        <table class="sites-table">
+            <thead>
+                <tr>
+                    <th>Code Site</th>
+                    <th>Nom & Localisation</th>
+                    <th>Chef de Projet</th>
+                    <th>Type</th>
+                    <th>Capacité</th>
+                    <th>Statut</th>
+                    <th>Avancement</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for site in page_obj %}
+                <tr>
+                    <td>
+                        <div class="site-code">{{ site.code_station }}</div>
+                    </td>
+                    <td>
+                        <div class="site-name">{{ site.libelle|truncatechars:40 }}</div>
+                        <div class="site-location">{{ site.province }}, {{ site.region }}</div>
+                    </td>
+                    <td>
+                        {% if site.chef_projet %}
+                        <div class="chef-projet">
+                            <div class="chef-avatar">
+                                {{ site.chef_projet.first_name|first|default:site.chef_projet.username|first }}
+                            </div>
+                            <div>
+                                <div class="fw-bold">{{ site.chef_projet.get_full_name|default:site.chef_projet.username }}</div>
+                                <small class="text-muted">{{ site.chef_projet.email }}</small>
+                            </div>
+                        </div>
+                        {% else %}
+                        <span class="text-muted">Non assigné</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge bg-info">{{ site.get_type_de_traitement_display }}</span>
+                    </td>
+                    <td>
+                        <div class="capacity-badge">{{ site.capacite_en_lps|floatformat:1 }} L/s</div>
+                    </td>
+                    <td>
+                        <span class="status-badge status-{{ site.statut }}">
+                            {{ site.get_statut_display }}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: {{ site.avancement }}%"></div>
+                            </div>
+                            <span class="fw-bold">{{ site.avancement }}%</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="btn-group btn-group-sm">
+                            <a href="{% url 'sites:detail' site.pk %}" class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            <a href="{% url 'sites:edit' site.pk %}" class="btn btn-outline-secondary btn-sm">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-center py-5">
+                        <i class="fas fa-search text-muted mb-3" style="font-size: 3rem;"></i>
+                        <h5 class="text-muted">Aucun site trouvé</h5>
+                        <p class="text-muted">Essayez de modifier vos critères de recherche</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <nav aria-label="Navigation des pages" class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?{% for key, value in current_filters.items %}{% if value %}{{ key }}={{ value }}&{% endif %}{% endfor %}page={{ page_obj.previous_page_number }}">
+                    <i class="fas fa-chevron-left"></i>
+                </a>
+            </li>
+            {% endif %}
+            
+            {% for num in page_obj.paginator.page_range %}
+            {% if page_obj.number == num %}
+            <li class="page-item active">
+                <span class="page-link">{{ num }}</span>
+            </li>
+            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <li class="page-item">
+                <a class="page-link" href="?{% for key, value in current_filters.items %}{% if value %}{{ key }}={{ value }}&{% endif %}{% endfor %}page={{ num }}">{{ num }}</a>
+            </li>
+            {% endif %}
+            {% endfor %}
+            
+            {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?{% for key, value in current_filters.items %}{% if value %}{{ key }}={{ value }}&{% endif %}{% endfor %}page={{ page_obj.next_page_number }}">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function clearFilters() {
+    // Effacer tous les champs du formulaire
+    document.getElementById('filtersForm').reset();
+    // Rediriger vers la page sans paramètres
+    window.location.href = '{% url "sites:list" %}';
+}
+
+// Auto-submit sur changement des filtres select
+document.querySelectorAll('select.filter-input').forEach(select => {
+    select.addEventListener('change', function() {
+        document.getElementById('filtersForm').submit();
+    });
+});
+</script>
+{% endblock %}

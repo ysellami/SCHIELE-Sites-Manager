@@ -2,20 +2,20 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import JsonResponse, HttpResponse, FileResponse
-from django.db.models import Sum, Count, Q, F
-from django.utils.translation import gettext_lazy as _
+from django.db.models import Sum, Count, Q
 from django.core.paginator import Paginator
 from django.views.decorators.http import require_http_methods
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 from django.conf import settings
 import json
 import os
 import csv
 import io
-from datetime import datetime, timedelta
+from datetime import timedelta
 from decimal import Decimal
 
-# Imports pour traitement des fichiers
+# Imports pour traitement des fichiers Excel
 try:
     import openpyxl
     from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
@@ -24,7 +24,16 @@ try:
 except ImportError:
     EXCEL_AVAILABLE = False
 
-from .models import FormatImportExport, ImportJob, ExportJob
+# Imports pour pandas
+try:
+    import pandas as pd
+    PANDAS_AVAILABLE = True
+    from .services import SiteImportService
+except ImportError:
+    PANDAS_AVAILABLE = False
+    from .services_simple import SimpleImportService as SiteImportService
+
+from .models import FormatImportExport, ImportJob, ExportJob, SiteImportSession
 from sites.models import Site
 from tasks.models import Task
 from finance.models import Facture
@@ -524,6 +533,87 @@ def _create_error_file(import_job, errors):
 
     import_job.fichier_erreurs.name = f'imports/errors/{filename}'
     import_job.save()
+
+
+def _process_json_import(import_job):
+    """
+    Traite un import JSON
+    """
+    try:
+        import json
+
+        # Lire le fichier JSON
+        with open(import_job.fichier.path, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+
+        # Traitement selon le type de données
+        if import_job.type_donnees == ImportJob.TypeDonnees.SITES:
+            _process_json_sites_import(import_job, data)
+        else:
+            raise Exception(f"Type de données non supporté pour JSON: {import_job.type_donnees}")
+
+    except Exception as e:
+        import_job.statut = ImportJob.StatutImport.ERREUR
+        import_job.message_erreur = str(e)
+        import_job.save()
+        raise
+
+
+def _process_json_sites_import(import_job, data):
+    """
+    Traite un import JSON de sites
+    """
+    from sites.models import Site
+
+    sites_crees = 0
+    sites_mis_a_jour = 0
+    erreurs = []
+
+    # Traiter chaque site dans les données JSON
+    for item in data:
+        try:
+            # Créer ou mettre à jour le site
+            site_data = {
+                'libelle': item.get('libelle', ''),
+                'region': item.get('region', ''),
+                'province': item.get('province', ''),
+                'type_de_traitement': item.get('type_de_traitement', 'dessalement'),
+                'capacite_en_lps': item.get('capacite_en_lps', 0),
+                'chef_de_projet': item.get('chef_de_projet', ''),
+                'responsable_travaux': item.get('responsable_travaux', ''),
+                'commentaires': item.get('commentaires', ''),
+            }
+
+            # Générer un code station si pas fourni
+            if not item.get('code_station'):
+                site_data['code_station'] = f"{site_data['region'][:2].upper()}-{site_data['province'][:3].upper()}-{sites_crees + 1:03d}"
+            else:
+                site_data['code_station'] = item['code_station']
+
+            site, created = Site.objects.get_or_create(
+                code_station=site_data['code_station'],
+                defaults=site_data
+            )
+
+            if created:
+                sites_crees += 1
+            else:
+                # Mettre à jour les champs
+                for key, value in site_data.items():
+                    setattr(site, key, value)
+                site.save()
+                sites_mis_a_jour += 1
+
+        except Exception as e:
+            erreurs.append(f"Erreur pour l'item {item}: {str(e)}")
+
+    # Mettre à jour les statistiques
+    import_job.nb_lignes_traitees = len(data)
+    import_job.nb_lignes_importees = sites_crees + sites_mis_a_jour
+    import_job.nb_erreurs = len(erreurs)
+
+    if erreurs:
+        import_job.message_erreur = '\n'.join(erreurs[:10])  # Limiter à 10 erreurs
 
 
 def _process_export(export_job):
@@ -1035,39 +1125,40 @@ def site_import_create(request):
         mettre_a_jour_existants = request.POST.get('mettre_a_jour_existants') == 'on'
         valider_coordonnees = request.POST.get('valider_coordonnees') == 'on'
 
+        # Validation des champs obligatoires
         if not nom:
             messages.error(request, "Le nom de la session est obligatoire.")
-            return render(request, 'import_export/site_import_create.html')
-
-        if not fichier_excel:
+        elif not fichier_excel:
             messages.error(request, "Le fichier Excel est obligatoire.")
-            return render(request, 'import_export/site_import_create.html')
-
-        # Vérifier l'extension du fichier
-        if not fichier_excel.name.lower().endswith(('.xlsx', '.xls')):
+        elif not fichier_excel.name.lower().endswith(('.xlsx', '.xls')):
             messages.error(request, "Le fichier doit être au format Excel (.xlsx ou .xls).")
-            return render(request, 'import_export/site_import_create.html')
+        else:
+            try:
+                # Créer la session d'import
+                session = SiteImportSession.objects.create(
+                    nom=nom,
+                    description=description,
+                    fichier_excel=fichier_excel,
+                    utilisateur=request.user,
+                    ignorer_doublons=ignorer_doublons,
+                    mettre_a_jour_existants=mettre_a_jour_existants,
+                    valider_coordonnees=valider_coordonnees
+                )
 
-        try:
-            # Créer la session d'import
-            session = SiteImportSession.objects.create(
-                nom=nom,
-                description=description,
-                fichier_excel=fichier_excel,
-                utilisateur=request.user,
-                ignorer_doublons=ignorer_doublons,
-                mettre_a_jour_existants=mettre_a_jour_existants,
-                valider_coordonnees=valider_coordonnees
-            )
+                messages.success(request, f"Session d'import '{nom}' créée avec succès.")
+                return redirect('import_export:site_import_detail', pk=session.pk)
 
-            messages.success(request, f"Session d'import '{nom}' créée avec succès.")
-            return redirect('import_export:site_import_detail', pk=session.pk)
+            except Exception as e:
+                messages.error(request, f"Erreur lors de la création de la session: {e}")
 
-        except Exception as e:
-            messages.error(request, f"Erreur lors de la création de la session: {e}")
-            return render(request, 'import_export/site_import_create.html')
+    # Ajouter des statistiques pour l'interface
+    from sites.models import Site
+    stats = {
+        'total_sites': Site.objects.count(),
+        'total_regions': Site.objects.values('region').distinct().count(),
+    }
 
-    return render(request, 'import_export/site_import_create.html')
+    return render(request, 'import_export/site_import_create.html', {'stats': stats})
 
 
 @login_required
@@ -1163,15 +1254,19 @@ def site_import_validate(request, pk):
         # Créer le service d'import
         service = SiteImportService(session)
 
-        # Lire le fichier Excel
-        df = pd.read_excel(
-            session.fichier_excel.path,
-            sheet_name=session.nom_feuille
-        )
-        df = service._nettoyer_dataframe(df)
-
-        # Valider les données
-        rapport_validation = service.valider_donnees(df)
+        # Analyser et valider le fichier
+        if PANDAS_AVAILABLE:
+            # Utiliser pandas si disponible
+            df = pd.read_excel(
+                session.fichier_excel.path,
+                sheet_name=session.nom_feuille
+            )
+            df = service._nettoyer_dataframe(df)
+            rapport_validation = service.valider_donnees(df)
+        else:
+            # Utiliser le service simplifié
+            data, analyse = service.analyser_fichier()
+            rapport_validation = service.valider_donnees(data)
 
         if rapport_validation['nb_erreurs'] == 0:
             messages.success(request, f"Validation réussie: {rapport_validation['nb_lignes_valides']} lignes valides.")
@@ -1205,15 +1300,19 @@ def site_import_execute(request, pk):
         # Créer le service d'import
         service = SiteImportService(session)
 
-        # Lire le fichier Excel
-        df = pd.read_excel(
-            session.fichier_excel.path,
-            sheet_name=session.nom_feuille
-        )
-        df = service._nettoyer_dataframe(df)
-
         # Importer les sites
-        rapport_import = service.importer_sites(df)
+        if PANDAS_AVAILABLE:
+            # Utiliser pandas si disponible
+            df = pd.read_excel(
+                session.fichier_excel.path,
+                sheet_name=session.nom_feuille
+            )
+            df = service._nettoyer_dataframe(df)
+            rapport_import = service.importer_sites(df)
+        else:
+            # Utiliser le service simplifié
+            data, analyse = service.analyser_fichier()
+            rapport_import = service.importer_sites(data)
 
         if 'erreurs_import' in rapport_import:
             messages.warning(request, f"Import terminé avec des erreurs: {rapport_import['sites_importes']} sites importés.")
@@ -1356,36 +1455,120 @@ def template_import_sites_download(request):
     Télécharger le template Excel pour l'import des sites
     """
     try:
-        # Créer un DataFrame avec les colonnes attendues
+        # Créer un DataFrame avec les colonnes attendues - TEMPLATE OPTIMISÉ
         colonnes = [
             'Région', 'Province', 'Libellé', 'Type_de_traitement', 'Capacité_en_l/s',
             'Date_d\'OS', 'Date_de_Fin_Contractuelle', 'Chef_de_Projet',
             'Responsable_Travaux', 'Commentaires'
         ]
 
-        # Données d'exemple
+        # Données d'exemple avec validation - AMÉLIORÉ
         exemple_data = {
-            'Région': ['Casablanca-Settat', 'Rabat-Salé-Kénitra'],
-            'Province': ['Mohammadia', 'Rabat'],
-            'Libellé': ['Station DEM Exemple 1', 'Station DES Exemple 2'],
-            'Type_de_traitement': ['Déminéralisation', 'Dessalement'],
-            'Capacité_en_l/s': [10, 25],
-            'Date_d\'OS': ['2024-01-15', '2024-02-20'],
-            'Date_de_Fin_Contractuelle': ['2024-12-31', '2025-06-30'],
-            'Chef_de_Projet': ['Ahmed BENALI', 'Fatima ALAOUI'],
-            'Responsable_Travaux': ['Mohamed TAZI', 'Aicha BENNANI'],
-            'Commentaires': ['Exemple de commentaire', 'Autre exemple']
+            'Région': [
+                'Casablanca-Settat',
+                'Rabat-Salé-Kénitra',
+                'Marrakech-Safi',
+                'Fès-Meknès',
+                'Tanger-Tétouan-Al Hoceïma'
+            ],
+            'Province': [
+                'Mohammadia',
+                'Rabat',
+                'Marrakech',
+                'Fès',
+                'Tanger'
+            ],
+            'Libellé': [
+                'Station DEM Ain Tekki',
+                'Station DES Bouregreg',
+                'Station DEM Tensift',
+                'Station DES Sebou',
+                'Station DEM Méditerranée'
+            ],
+            'Type_de_traitement': [
+                'Déminéralisation',
+                'Dessalement',
+                'Déminéralisation',
+                'Dessalement',
+                'Déminéralisation'
+            ],
+            'Capacité_en_l/s': [10.5, 25.0, 15.2, 50.0, 8.5],
+            'Date_d\'OS': [
+                '2024-01-15',
+                '2024-02-20',
+                '2024-03-10',
+                '2024-04-05',
+                '2024-05-12'
+            ],
+            'Date_de_Fin_Contractuelle': [
+                '2024-12-31',
+                '2025-06-30',
+                '2025-03-15',
+                '2025-08-20',
+                '2025-01-30'
+            ],
+            'Chef_de_Projet': [
+                'Ahmed BENALI',
+                'Fatima ALAOUI',
+                'Omar TAZI',
+                'Khadija BENNANI',
+                'Youssef IDRISSI'
+            ],
+            'Responsable_Travaux': [
+                'Mohamed TAZI',
+                'Aicha BENNANI',
+                'Hassan ALAMI',
+                'Nadia FASSI',
+                'Rachid OUALI'
+            ],
+            'Commentaires': [
+                'Station de déminéralisation pour eau potable',
+                'Station de dessalement eau de mer',
+                'Projet prioritaire - zone rurale',
+                'Extension réseau existant',
+                'Projet pilote nouvelle technologie'
+            ]
         }
 
         df = pd.DataFrame(exemple_data)
 
-        # Créer le fichier Excel en mémoire
+        # Créer le fichier Excel en mémoire avec améliorations
         output = io.BytesIO()
         with pd.ExcelWriter(output, engine='openpyxl') as writer:
-            df.to_excel(writer, sheet_name='template_import_sites', index=False)
+            # Feuille principale avec les données d'exemple
+            df.to_excel(writer, sheet_name='Sites_Import', index=False)
 
-            # Formater la feuille
-            worksheet = writer.sheets['template_import_sites']
+            # Créer une feuille d'instructions
+            instructions_data = {
+                'Colonne': colonnes,
+                'Description': [
+                    'Région administrative (ex: Casablanca-Settat)',
+                    'Province ou préfecture (ex: Mohammadia)',
+                    'Nom complet de la station (max 255 caractères)',
+                    'Type: Dessalement ou Déminéralisation',
+                    'Capacité en litres par seconde (nombre décimal)',
+                    'Date d\'ordre de service (format: YYYY-MM-DD)',
+                    'Date de fin contractuelle (format: YYYY-MM-DD)',
+                    'Nom du chef de projet (optionnel)',
+                    'Nom du responsable travaux (optionnel)',
+                    'Commentaires libres (optionnel)'
+                ],
+                'Obligatoire': [
+                    'OUI', 'OUI', 'OUI', 'NON (défaut: Dessalement)', 'NON (défaut: 1.0)',
+                    'NON', 'NON', 'NON', 'NON', 'NON'
+                ],
+                'Exemple': [
+                    'Casablanca-Settat', 'Mohammadia', 'Station DEM Ain Tekki',
+                    'Déminéralisation', '10.5', '2024-01-15', '2024-12-31',
+                    'Ahmed BENALI', 'Mohamed TAZI', 'Station prioritaire'
+                ]
+            }
+
+            df_instructions = pd.DataFrame(instructions_data)
+            df_instructions.to_excel(writer, sheet_name='Instructions', index=False)
+
+            # Formater la feuille principale
+            worksheet = writer.sheets['Sites_Import']
 
             # Ajuster la largeur des colonnes
             for column in worksheet.columns:
@@ -1399,6 +1582,20 @@ def template_import_sites_download(request):
                         pass
                 adjusted_width = min(max_length + 2, 50)
                 worksheet.column_dimensions[column_letter].width = adjusted_width
+
+            # Formater la feuille d'instructions
+            worksheet_instructions = writer.sheets['Instructions']
+            for column in worksheet_instructions.columns:
+                max_length = 0
+                column_letter = column[0].column_letter
+                for cell in column:
+                    try:
+                        if len(str(cell.value)) > max_length:
+                            max_length = len(str(cell.value))
+                    except:
+                        pass
+                adjusted_width = min(max_length + 2, 60)
+                worksheet_instructions.column_dimensions[column_letter].width = adjusted_width
 
         output.seek(0)
 

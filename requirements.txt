@@ -13,6 +13,7 @@ Pillow==10.0.1
 
 # Reports & Export
 openpyxl==3.1.2
+pandas==2.0.3
 reportlab==4.0.4
 
 # Utilities

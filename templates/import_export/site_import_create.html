@@ -189,16 +189,51 @@ input:checked + .slider:before {
                         </div>
                     </div>
                     
-                    <div class="mt-4 flex items-center justify-between">
-                        <p class="text-sm text-gray-600">
-                            <i class="fas fa-info-circle mr-1"></i>
-                            Formats acceptés: .xlsx, .xls
-                        </p>
-                        <a href="{% url 'import_export:template_import_sites_download' %}" 
-                           class="text-blue-600 hover:text-blue-800 text-sm font-medium">
-                            <i class="fas fa-download mr-1"></i>
-                            Télécharger le template
-                        </a>
+                    <div class="mt-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <p class="text-sm text-gray-600">
+                                <i class="fas fa-info-circle mr-1"></i>
+                                Formats acceptés: .xlsx, .xls
+                            </p>
+                            <a href="{% url 'import_export:template_import_sites_download' %}"
+                               class="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                                <i class="fas fa-download mr-1"></i>
+                                Télécharger le template
+                            </a>
+                        </div>
+
+                        <!-- Instructions détaillées -->
+                        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                            <h4 class="font-medium text-blue-900 mb-2">
+                                <i class="fas fa-lightbulb mr-2"></i>
+                                Instructions d'import
+                            </h4>
+                            <ul class="text-sm text-blue-800 space-y-1">
+                                <li>• <strong>Colonnes obligatoires :</strong> Région, Province, Libellé</li>
+                                <li>• <strong>Type de traitement :</strong> "Dessalement" ou "Déminéralisation"</li>
+                                <li>• <strong>Capacité :</strong> Nombre décimal en L/s (ex: 10.5)</li>
+                                <li>• <strong>Dates :</strong> Format YYYY-MM-DD, DD/MM/YYYY ou DD-MM-YYYY</li>
+                                <li>• <strong>Doublons :</strong> Détectés par Libellé + Région + Province</li>
+                            </ul>
+                        </div>
+
+                        <!-- Statistiques actuelles -->
+                        <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                            <h4 class="font-medium text-gray-900 mb-2">
+                                <i class="fas fa-chart-bar mr-2"></i>
+                                État actuel de la base
+                            </h4>
+                            <div class="grid grid-cols-2 gap-4 text-sm">
+                                <div>
+                                    <span class="text-gray-600">Sites totaux :</span>
+                                    <span class="font-medium ml-2">{{ stats.total_sites|default:0 }}</span>
+                                </div>
+                                <div>
+                                    <span class="text-gray-600">Régions :</span>
+                                    <span class="font-medium ml-2">{{ stats.total_regions|default:0 }}</span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 

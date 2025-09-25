@@ -296,6 +296,14 @@ class Site(models.Model):
                 name='site_montant_paye_inferieur_facture'
             ),
         ]
+        indexes = [
+            models.Index(fields=['statut', 'region']),
+            models.Index(fields=['type_de_traitement', 'statut']),
+            models.Index(fields=['date_de_fin_contractuelle', 'statut']),
+            models.Index(fields=['responsable_site', 'statut']),
+            models.Index(fields=['updated_at']),
+            models.Index(fields=['created_at']),
+        ]
 
     def __str__(self):
         return f"{self.code_station} - {self.libelle}"

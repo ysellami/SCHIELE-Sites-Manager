@@ -2,7 +2,6 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db.models import Q, Count
-from django.db import models
 from django.core.paginator import Paginator
 from django.http import JsonResponse, HttpResponse
 from django.views.decorators.http import require_http_methods
@@ -17,12 +16,13 @@ from .forms import SiteForm
 @login_required
 def site_list(request):
     """
-    Liste des sites avec filtres et pagination
+    Liste des sites avec filtres et pagination optimisée
     """
-    sites = Site.objects.select_related('responsable_site', 'updated_by')
+    # Optimisation: utiliser select_related pour éviter les requêtes N+1
+    sites = Site.objects.select_related('responsable_site', 'chef_projet', 'updated_by')
 
-    # Filtres
-    search = request.GET.get('search', '')
+    # Filtres de recherche
+    search = request.GET.get('search', '').strip()
     if search:
         sites = sites.filter(
             Q(code_station__icontains=search) |
@@ -31,19 +31,51 @@ def site_list(request):
             Q(region__icontains=search)
         )
 
-    statut = request.GET.get('statut', '')
+    # Filtres par statut
+    statut = request.GET.get('statut', '').strip()
     if statut:
         sites = sites.filter(statut=statut)
 
-    type_traitement = request.GET.get('type', '')
+    # Filtres par type de traitement
+    type_traitement = request.GET.get('type', '').strip()
     if type_traitement:
         sites = sites.filter(type_de_traitement=type_traitement)
 
-    region = request.GET.get('region', '')
+    # Filtre par chef de projet
+    chef_projet = request.GET.get('chef_projet', '').strip()
+    if chef_projet:
+        sites = sites.filter(chef_projet_id=chef_projet)
+
+    # Filtre par région
+    region = request.GET.get('region', '').strip()
     if region:
         sites = sites.filter(region=region)
 
-    # Tri
+    # Filtre par province
+    province = request.GET.get('province', '').strip()
+    if province:
+        sites = sites.filter(province=province)
+
+    # Filtre par capacité (plage)
+    capacite_min = request.GET.get('capacite_min', '').strip()
+    capacite_max = request.GET.get('capacite_max', '').strip()
+    if capacite_min:
+        try:
+            sites = sites.filter(capacite_en_lps__gte=float(capacite_min))
+        except ValueError:
+            pass
+    if capacite_max:
+        try:
+            sites = sites.filter(capacite_en_lps__lte=float(capacite_max))
+        except ValueError:
+            pass
+
+    # Filtres par région
+    region = request.GET.get('region', '').strip()
+    if region:
+        sites = sites.filter(region=region)
+
+    # Tri des résultats
     sort_by = request.GET.get('sort', '-updated_at')
     sites = sites.order_by(sort_by)
 
@@ -74,6 +106,13 @@ def site_list(request):
     statuts = Site.Statut.choices
     types = Site.TypeTraitement.choices
     regions = Site.objects.values_list('region', flat=True).distinct().order_by('region')
+    provinces = Site.objects.values_list('province', flat=True).distinct().order_by('province')
+
+    # Chefs de projet disponibles
+    from users.models import User
+    chefs_projet = User.objects.filter(
+        sites_chef_projet__isnull=False
+    ).distinct().order_by('first_name', 'last_name')
 
     context = {
         'page_obj': page_obj,
@@ -81,16 +120,22 @@ def site_list(request):
         'statuts': statuts,
         'types': types,
         'regions': regions,
+        'provinces': provinces,
+        'chefs_projet': chefs_projet,
         'current_filters': {
             'search': search,
             'statut': statut,
             'type': type_traitement,
+            'chef_projet': chef_projet,
             'region': region,
+            'province': province,
+            'capacite_min': capacite_min,
+            'capacite_max': capacite_max,
             'sort': sort_by,
         }
     }
 
-    return render(request, 'sites/site_list_modern.html', context)
+    return render(request, 'sites/site_list_complete.html', context)
 
 
 @login_required

@@ -123,30 +123,47 @@ class SiteImportService:
                 erreurs_ligne = []
                 avertissements_ligne = []
                 
-                # Validation des champs obligatoires
-                if pd.isna(row.get('Libellé', '')):
-                    erreurs_ligne.append("Libellé manquant")
-                
-                if pd.isna(row.get('Région', '')):
-                    erreurs_ligne.append("Région manquante")
-                
-                if pd.isna(row.get('Province', '')):
-                    erreurs_ligne.append("Province manquante")
-                
-                # Validation du type de traitement
+                # Validation des champs obligatoires - AMÉLIORATION
+                libelle = row.get('Libellé', '')
+                if pd.isna(libelle) or not str(libelle).strip():
+                    erreurs_ligne.append("Libellé manquant ou vide")
+                elif len(str(libelle).strip()) > 255:
+                    erreurs_ligne.append(f"Libellé trop long (max 255 caractères): {len(str(libelle).strip())}")
+
+                region = row.get('Région', '')
+                if pd.isna(region) or not str(region).strip():
+                    erreurs_ligne.append("Région manquante ou vide")
+                elif len(str(region).strip()) > 100:
+                    erreurs_ligne.append(f"Région trop longue (max 100 caractères): {len(str(region).strip())}")
+
+                province = row.get('Province', '')
+                if pd.isna(province) or not str(province).strip():
+                    erreurs_ligne.append("Province manquante ou vide")
+                elif len(str(province).strip()) > 100:
+                    erreurs_ligne.append(f"Province trop longue (max 100 caractères): {len(str(province).strip())}")
+
+                # Validation du type de traitement - AMÉLIORATION
                 type_traitement = row.get('Type_de_traitement', '')
-                if type_traitement and type_traitement not in self.TYPE_TRAITEMENT_MAPPING:
-                    erreurs_ligne.append(f"Type de traitement invalide: {type_traitement}")
+                if not pd.isna(type_traitement) and str(type_traitement).strip():
+                    type_clean = str(type_traitement).strip().lower()
+                    if type_clean not in ['dessalement', 'demineralisation', 'déminéralisation']:
+                        erreurs_ligne.append(f"Type de traitement invalide: '{type_traitement}'. Valeurs acceptées: Dessalement, Déminéralisation")
+                else:
+                    avertissements_ligne.append("Type de traitement non spécifié, 'Dessalement' sera utilisé par défaut")
                 
-                # Validation de la capacité
+                # Validation de la capacité - AMÉLIORATION
                 capacite = row.get('Capacité_en_l/s', '')
-                if not pd.isna(capacite):
+                if not pd.isna(capacite) and str(capacite).strip():
                     try:
                         capacite_val = float(capacite)
                         if capacite_val <= 0:
-                            erreurs_ligne.append("La capacité doit être positive")
+                            erreurs_ligne.append("La capacité doit être positive (> 0)")
+                        elif capacite_val > 10000:  # Limite raisonnable
+                            avertissements_ligne.append(f"Capacité très élevée: {capacite_val} L/s")
                     except (ValueError, TypeError):
-                        erreurs_ligne.append(f"Capacité invalide: {capacite}")
+                        erreurs_ligne.append(f"Capacité invalide (doit être un nombre): {capacite}")
+                else:
+                    avertissements_ligne.append("Capacité non spécifiée, valeur par défaut utilisée")
                 
                 # Validation des dates
                 self._valider_dates_ligne(row, erreurs_ligne, avertissements_ligne)
@@ -320,31 +337,42 @@ class SiteImportService:
 
     def _valider_dates_ligne(self, row, erreurs, avertissements):
         """
-        Valide les dates d'une ligne
+        Valide les dates d'une ligne - AMÉLIORATION
         """
         colonnes_dates = ['Date_d\'OS', 'Date_de_Fin_Contractuelle']
+        from datetime import date
+
+        dates_converties = {}
 
         for col in colonnes_dates:
             valeur = row.get(col)
-            if not pd.isna(valeur):
+            if not pd.isna(valeur) and str(valeur).strip():
                 try:
-                    if isinstance(valeur, str):
-                        # Essayer différents formats de date
-                        formats = ['%Y-%m-%d', '%d/%m/%Y', '%d-%m-%Y']
-                        date_valide = False
-                        for fmt in formats:
-                            try:
-                                datetime.strptime(valeur, fmt)
-                                date_valide = True
-                                break
-                            except ValueError:
-                                continue
+                    date_convertie = self._convertir_date(valeur)
+                    if date_convertie:
+                        dates_converties[col] = date_convertie
 
-                        if not date_valide:
-                            erreurs.append(f"Format de date invalide pour {col}: {valeur}")
+                        # Validation de cohérence des dates
+                        if date_convertie > date.today():
+                            if col == 'Date_d\'OS':
+                                avertissements.append(f"Date d'OS dans le futur: {date_convertie}")
+                        elif date_convertie.year < 2020:
+                            avertissements.append(f"Date très ancienne pour {col}: {date_convertie}")
+                    else:
+                        erreurs.append(f"Format de date invalide pour {col}: {valeur}. Formats acceptés: YYYY-MM-DD, DD/MM/YYYY, DD-MM-YYYY")
 
                 except Exception as e:
                     erreurs.append(f"Erreur validation date {col}: {e}")
+
+        # Validation de cohérence entre les dates
+        if 'Date_d\'OS' in dates_converties and 'Date_de_Fin_Contractuelle' in dates_converties:
+            date_os = dates_converties['Date_d\'OS']
+            date_fin = dates_converties['Date_de_Fin_Contractuelle']
+
+            if date_fin <= date_os:
+                erreurs.append(f"La date de fin contractuelle ({date_fin}) doit être postérieure à la date d'OS ({date_os})")
+            elif (date_fin - date_os).days > 1095:  # Plus de 3 ans
+                avertissements.append(f"Durée de projet très longue: {(date_fin - date_os).days} jours")
 
     def _verifier_doublon(self, row):
         """
@@ -390,68 +418,75 @@ class SiteImportService:
         site_data['region'] = str(row.get('Région', '')).strip()
         site_data['province'] = str(row.get('Province', '')).strip()
 
-        # Type de traitement
-        type_traitement = str(row.get('Type_de_traitement', '')).strip()
-        if type_traitement in self.TYPE_TRAITEMENT_MAPPING:
-            site_data['type_traitement'] = self.TYPE_TRAITEMENT_MAPPING[type_traitement]
+        # Type de traitement - CORRECTION: utiliser le bon nom de champ
+        type_traitement = str(row.get('Type_de_traitement', '')).strip().lower()
+        if type_traitement in ['dessalement', 'demineralisation', 'déminéralisation']:
+            if type_traitement in ['demineralisation', 'déminéralisation']:
+                site_data['type_de_traitement'] = 'demineralisation'
+            else:
+                site_data['type_de_traitement'] = 'dessalement'
         else:
-            site_data['type_traitement'] = 'dessalement'  # Valeur par défaut
+            site_data['type_de_traitement'] = 'dessalement'  # Valeur par défaut
 
-        # Capacité
+        # Capacité - CORRECTION: utiliser le bon nom de champ
         capacite = row.get('Capacité_en_l/s')
         if not pd.isna(capacite):
             try:
-                site_data['capacite_lps'] = float(capacite)
+                site_data['capacite_en_lps'] = float(capacite)
             except (ValueError, TypeError):
-                site_data['capacite_lps'] = 1.0  # Valeur par défaut
+                site_data['capacite_en_lps'] = 1.0  # Valeur par défaut
         else:
-            site_data['capacite_lps'] = 1.0  # Valeur par défaut
+            site_data['capacite_en_lps'] = 1.0  # Valeur par défaut
 
-        # Dates
+        # Dates - CORRECTION: utiliser les bons noms de champs du modèle
         date_os = row.get('Date_d\'OS')
         if not pd.isna(date_os):
             converted_date = self._convertir_date(date_os)
             if converted_date:
-                site_data['date_debut_contractuelle'] = converted_date
+                site_data['date_dos'] = converted_date  # Correspond au champ du modèle
 
         date_fin = row.get('Date_de_Fin_Contractuelle')
         if not pd.isna(date_fin):
             converted_date = self._convertir_date(date_fin)
             if converted_date:
-                site_data['date_fin_contractuelle'] = converted_date
+                site_data['date_de_fin_contractuelle'] = converted_date  # Correspond au champ du modèle
 
-        # Dates par défaut si non fournies
-        if 'date_debut_contractuelle' not in site_data:
+        # Dates par défaut si non fournies - utiliser les bons noms de champs
+        if 'date_dos' not in site_data:
             from datetime import date
-            site_data['date_debut_contractuelle'] = date.today()
+            site_data['date_dos'] = date.today()
 
-        if 'date_fin_contractuelle' not in site_data:
+        if 'date_de_fin_contractuelle' not in site_data:
             from datetime import date, timedelta
-            site_data['date_fin_contractuelle'] = date.today() + timedelta(days=365)
+            site_data['date_de_fin_contractuelle'] = date.today() + timedelta(days=365)
 
-        # Responsables (on stocke juste les noms pour l'instant, pas les ForeignKey)
-        # Ces champs seront traités séparément après la création du site
+        # Responsables - CORRECTION: utiliser les bons noms de champs (CharField dans le modèle)
         chef_projet = row.get('Chef_de_Projet')
-        if not pd.isna(chef_projet):
-            site_data['_chef_projet_nom'] = str(chef_projet).strip()
+        if not pd.isna(chef_projet) and str(chef_projet).strip():
+            site_data['chef_de_projet'] = str(chef_projet).strip()
 
         responsable = row.get('Responsable_Travaux')
-        if not pd.isna(responsable):
-            site_data['_responsable_site_nom'] = str(responsable).strip()
+        if not pd.isna(responsable) and str(responsable).strip():
+            site_data['responsable_travaux'] = str(responsable).strip()
 
-        # Entreprises
+        # Commentaires
+        commentaires = row.get('Commentaires')
+        if not pd.isna(commentaires) and str(commentaires).strip():
+            site_data['commentaires'] = str(commentaires).strip()
+
+        # Entreprises (si présentes dans le fichier Excel)
         maitre_oeuvre = row.get('Maître_d\'œuvre')
-        if not pd.isna(maitre_oeuvre):
+        if not pd.isna(maitre_oeuvre) and str(maitre_oeuvre).strip():
             site_data['maitre_oeuvre'] = str(maitre_oeuvre).strip()
 
         entreprise = row.get('Entreprise_principale')
-        if not pd.isna(entreprise):
+        if not pd.isna(entreprise) and str(entreprise).strip():
             site_data['entreprise_principale'] = str(entreprise).strip()
 
-        # Générer un code site unique
-        site_data['code_site'] = self._generer_code_site(site_data)
+        # Générer un code station unique - CORRECTION: utiliser le bon nom de champ
+        site_data['code_station'] = self._generer_code_station(site_data)
 
-        # Valeurs par défaut
+        # Valeurs par défaut - utiliser les bons noms de champs du modèle
         site_data['statut'] = 'non_lance'
         site_data['avancement'] = 0
         site_data['budget_previsionnel'] = 0
@@ -480,13 +515,13 @@ class SiteImportService:
 
         return None
 
-    def _generer_code_site(self, site_data):
+    def _generer_code_station(self, site_data):
         """
-        Génère un code site unique
+        Génère un code station unique - CORRECTION: renommé et utilise le bon champ
         """
         region_code = site_data.get('region', '')[:2].upper()
         province_code = site_data.get('province', '')[:3].upper()
-        type_code = 'DEM' if site_data.get('type_traitement') == 'demineralisation' else 'DES'
+        type_code = 'DEM' if site_data.get('type_de_traitement') == 'demineralisation' else 'DES'
 
         # Trouver le prochain numéro disponible
         base_code = f"{region_code}-{province_code}-{type_code}"
@@ -494,7 +529,7 @@ class SiteImportService:
 
         while True:
             code_complet = f"{base_code}-{numero:03d}"
-            if not Site.objects.filter(code_site=code_complet).exists():
+            if not Site.objects.filter(code_station=code_complet).exists():  # CORRECTION: code_station
                 return code_complet
             numero += 1
 
@@ -533,16 +568,8 @@ class SiteImportService:
         Crée un nouveau site
         """
         try:
-            # Séparer les champs temporaires
-            chef_projet_nom = site_data.pop('_chef_projet_nom', None)
-            responsable_site_nom = site_data.pop('_responsable_site_nom', None)
-
-            # Créer le site
+            # Créer le site directement (plus besoin de séparer les champs temporaires)
             site = Site.objects.create(**site_data)
-
-            # TODO: Associer les responsables si nécessaire
-            # (nécessiterait de créer ou trouver les utilisateurs correspondants)
-
             return site
         except Exception as e:
             logger.error(f"Erreur création site: {e}")

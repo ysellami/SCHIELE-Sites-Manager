@@ -280,20 +280,40 @@
                                     <i class="fas fa-times-circle mr-2"></i>
                                     Erreurs ({{ session.rapport_validation.erreurs|length }})
                                 </h3>
+
+                                <!-- Résumé des types d'erreurs -->
+                                <div class="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+                                    <h4 class="font-medium text-red-800 mb-2">Résumé des erreurs</h4>
+                                    <div class="grid grid-cols-2 gap-4 text-sm text-red-700">
+                                        <div>Champs obligatoires manquants</div>
+                                        <div>Formats de données invalides</div>
+                                        <div>Valeurs hors limites</div>
+                                        <div>Incohérences de dates</div>
+                                    </div>
+                                </div>
+
                                 <div class="max-h-64 overflow-y-auto">
                                     {% for erreur in session.rapport_validation.erreurs|slice:":10" %}
                                         <div class="error-item">
-                                            <div class="font-medium text-red-800">Ligne {{ erreur.ligne }}</div>
-                                            <ul class="text-sm text-red-700 mt-1">
+                                            <div class="font-medium text-red-800">
+                                                <i class="fas fa-exclamation-triangle mr-1"></i>
+                                                Ligne {{ erreur.ligne }}
+                                            </div>
+                                            <ul class="text-sm text-red-700 mt-1 ml-4">
                                                 {% for msg in erreur.erreurs %}
-                                                    <li>• {{ msg }}</li>
+                                                    <li class="flex items-start">
+                                                        <span class="text-red-500 mr-2">•</span>
+                                                        <span>{{ msg }}</span>
+                                                    </li>
                                                 {% endfor %}
                                             </ul>
                                         </div>
                                     {% endfor %}
                                     {% if session.rapport_validation.erreurs|length > 10 %}
-                                        <div class="text-center text-gray-600 mt-4">
+                                        <div class="text-center text-gray-600 mt-4 p-3 bg-gray-50 rounded">
+                                            <i class="fas fa-ellipsis-h mr-2"></i>
                                             ... et {{ session.rapport_validation.erreurs|length|add:"-10" }} autres erreurs
+                                            <p class="text-xs mt-1">Corrigez les erreurs affichées et relancez la validation</p>
                                         </div>
                                     {% endif %}
                                 </div>
