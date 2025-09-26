@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from .models import Site
 from users.models import User
+from .widgets import DateInputFrancais, DateTimeInputFrancais
 
 
 class SiteForm(forms.ModelForm):
@@ -188,38 +189,38 @@ class SiteForm(forms.ModelForm):
             # Sélection chef de projet
             'chef_projet': forms.Select(attrs={'class': 'form-control'}),
             
-            # Champs de date - Dates importantes
-            'date_dos': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'date_dernier_forage': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            # Champs de date - Dates importantes (format français)
+            'date_dos': DateInputFrancais(),
+            'date_dernier_forage': DateInputFrancais(),
 
-            # Champs de date - Phases de travaux
-            'gc_debut': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'gc_fin': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'raccordement_eb_debut': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'raccordement_eb_fin': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'hydraulique_interne_debut': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'hydraulique_interne_fin': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'raccordement_et_debut': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'raccordement_et_fin': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'rejet_debut': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'rejet_fin': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            # Champs de date - Phases de travaux (format français)
+            'gc_debut': DateInputFrancais(),
+            'gc_fin': DateInputFrancais(),
+            'raccordement_eb_debut': DateInputFrancais(),
+            'raccordement_eb_fin': DateInputFrancais(),
+            'hydraulique_interne_debut': DateInputFrancais(),
+            'hydraulique_interne_fin': DateInputFrancais(),
+            'raccordement_et_debut': DateInputFrancais(),
+            'raccordement_et_fin': DateInputFrancais(),
+            'rejet_debut': DateInputFrancais(),
+            'rejet_fin': DateInputFrancais(),
 
-            # Champs de date - Électricité
-            'reception_devis_raccord_elec': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'raccord_elec_debut': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'raccord_elec_fin': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'raccord_elec_pose_compteur': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            # Champs de date - Électricité (format français)
+            'reception_devis_raccord_elec': DateInputFrancais(),
+            'raccord_elec_debut': DateInputFrancais(),
+            'raccord_elec_fin': DateInputFrancais(),
+            'raccord_elec_pose_compteur': DateInputFrancais(),
 
-            # Champs de date - Mise en service
-            'mise_en_service_debut': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'mise_en_service_fin': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'mise_en_eau': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            # Champs de date - Mise en service (format français)
+            'mise_en_service_debut': DateInputFrancais(),
+            'mise_en_service_fin': DateInputFrancais(),
+            'mise_en_eau': DateInputFrancais(),
 
-            # Champs de date - Planning
-            'reception_provisoire': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'pv_prevue': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'date_de_fin_contractuelle': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'date_de_fin_prevue': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            # Champs de date - Planning (format français)
+            'reception_provisoire': DateInputFrancais(),
+            'pv_prevue': DateInputFrancais(),
+            'date_de_fin_contractuelle': DateInputFrancais(),
+            'date_de_fin_prevue': DateInputFrancais(),
 
             # Champs de date - Contractuelles
             'date_debut_contractuelle': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),

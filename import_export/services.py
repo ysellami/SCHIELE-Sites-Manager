@@ -497,21 +497,59 @@ class SiteImportService:
 
     def _convertir_date(self, valeur_date):
         """
-        Convertit une valeur en date
+        Convertit une valeur en date avec support prioritaire du format français DD/MM/YYYY
         """
         if pd.isna(valeur_date):
             return None
 
+        # Si c'est déjà un objet datetime/timestamp
         if isinstance(valeur_date, (datetime, pd.Timestamp)):
             return valeur_date.date()
 
+        # Si c'est un objet date
+        if isinstance(valeur_date, date):
+            return valeur_date
+
+        # Si c'est une chaîne de caractères
         if isinstance(valeur_date, str):
-            formats = ['%Y-%m-%d', '%d/%m/%Y', '%d-%m-%Y']
+            valeur_date = valeur_date.strip()
+            if not valeur_date:
+                return None
+
+            # Formats supportés - PRIORITÉ AU FORMAT FRANÇAIS
+            formats = [
+                '%d/%m/%Y',    # Format français DD/MM/YYYY (priorité)
+                '%d-%m-%Y',    # Format français DD-MM-YYYY
+                '%d.%m.%Y',    # Format français DD.MM.YYYY
+                '%Y-%m-%d',    # Format ISO YYYY-MM-DD
+                '%d/%m/%y',    # Format français court DD/MM/YY
+                '%d-%m-%y',    # Format français court DD-MM-YY
+            ]
+
             for fmt in formats:
                 try:
-                    return datetime.strptime(valeur_date, fmt).date()
+                    parsed_date = datetime.strptime(valeur_date, fmt).date()
+
+                    # Validation de cohérence pour les années courtes
+                    if fmt in ['%d/%m/%y', '%d-%m-%y']:
+                        # Si l'année est < 50, on considère 20xx, sinon 19xx
+                        if parsed_date.year < 1950:
+                            parsed_date = parsed_date.replace(year=parsed_date.year + 100)
+
+                    return parsed_date
+
                 except ValueError:
                     continue
+
+        # Si c'est un nombre (timestamp Excel)
+        if isinstance(valeur_date, (int, float)):
+            try:
+                # Excel stocke les dates comme nombre de jours depuis 1900-01-01
+                if valeur_date > 25569:  # 1970-01-01 en format Excel
+                    excel_date = pd.to_datetime(valeur_date, origin='1899-12-30', unit='D')
+                    return excel_date.date()
+            except:
+                pass
 
         return None
 
@@ -633,12 +671,27 @@ class SiteImportService:
 
 class SiteExportService:
     """
-    Service pour l'export des sites vers Excel
+    Service pour l'export des sites vers Excel avec format de dates français
     """
 
     def __init__(self, format_export='excel'):
         self.format_export = format_export
         self.erreurs = []
+
+    def _formater_date_francaise(self, date_obj):
+        """
+        Formate une date au format français DD/MM/YYYY
+        """
+        if date_obj is None:
+            return ''
+
+        if isinstance(date_obj, str):
+            return date_obj
+
+        try:
+            return date_obj.strftime('%d/%m/%Y')
+        except (AttributeError, ValueError):
+            return str(date_obj) if date_obj else ''
 
     def exporter_sites(self, sites_queryset, nom_fichier=None):
         """
@@ -664,8 +717,10 @@ class SiteExportService:
                     'Budget prévisionnel': site.budget_previsionnel,
                     'Montant facturé': site.montant_facture,
                     'Montant payé': site.montant_paye,
-                    'Date début contractuelle': site.date_debut_contractuelle.strftime('%d/%m/%Y') if site.date_debut_contractuelle else '',
-                    'Date fin contractuelle': site.date_fin_contractuelle.strftime('%d/%m/%Y') if site.date_fin_contractuelle else '',
+                    'Date début contractuelle': self._formater_date_francaise(site.date_debut_contractuelle),
+                    'Date fin contractuelle': self._formater_date_francaise(site.date_fin_contractuelle),
+                    'Date d\'OS': self._formater_date_francaise(site.date_dos),
+                    'Date dernier forage': self._formater_date_francaise(site.date_dernier_forage),
                     'Maître d\'œuvre': site.maitre_oeuvre or '',
                     'Entreprise principale': site.entreprise_principale or '',
                     'Responsable site': site.responsable_site.get_full_name() if site.responsable_site else '',
@@ -734,8 +789,10 @@ class SiteExportService:
                 'Capacité (L/s)': float(site.capacite_lps),
                 'Statut': site.get_statut_display(),
                 'Avancement (%)': site.avancement,
-                'Date début contractuelle': site.date_debut_contractuelle.strftime('%d/%m/%Y') if site.date_debut_contractuelle else '',
-                'Date fin contractuelle': site.date_fin_contractuelle.strftime('%d/%m/%Y') if site.date_fin_contractuelle else '',
+                'Date début contractuelle': self._formater_date_francaise(site.date_debut_contractuelle),
+                'Date fin contractuelle': self._formater_date_francaise(site.date_fin_contractuelle),
+                'Date d\'OS': self._formater_date_francaise(site.date_dos),
+                'Date dernier forage': self._formater_date_francaise(site.date_dernier_forage),
             })
 
         # Créer le DataFrame
