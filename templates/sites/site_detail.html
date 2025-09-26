@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load date_filters %}
 
 {% block title %}{{ site.code_station }} - Station FollowUp{% endblock %}
 
@@ -23,7 +24,7 @@
                 </div>
                 <div class="flex items-center space-x-4 text-sm text-blue-100">
                     <span><i class="fas fa-map-marker-alt mr-1"></i>{{ site.province }}, {{ site.region }}</span>
-                    <span><i class="fas fa-calendar mr-1"></i>Créé le {{ site.created_at|date:"d/m/Y" }}</span>
+                    <span><i class="fas fa-calendar mr-1"></i>Créé le {{ site.created_at|date_fr }}</span>
                 </div>
             </div>
             <div class="text-right">
@@ -133,19 +134,19 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label class="text-sm font-medium text-gray-600">Début contractuel</label>
-                        <p class="text-gray-900">{{ site.date_debut_contractuelle|date:"d/m/Y"|default:"Non défini" }}</p>
+                        <p class="text-gray-900">{{ site.date_debut_contractuelle|date_or_dash }}</p>
                     </div>
                     <div>
                         <label class="text-sm font-medium text-gray-600">Fin contractuelle</label>
-                        <p class="text-gray-900">{{ site.date_de_fin_contractuelle|date:"d/m/Y"|default:"Non défini" }}</p>
+                        <p class="text-gray-900">{{ site.date_de_fin_contractuelle|date_or_dash }}</p>
                     </div>
                     <div>
                         <label class="text-sm font-medium text-gray-600">Début réel</label>
-                        <p class="text-gray-900">{{ site.date_debut_reelle|date:"d/m/Y"|default:"Non commencé" }}</p>
+                        <p class="text-gray-900">{{ site.date_debut_reelle|date_or_dash }}</p>
                     </div>
                     <div>
                         <label class="text-sm font-medium text-gray-600">Fin réelle</label>
-                        <p class="text-gray-900">{{ site.date_fin_reelle|date:"d/m/Y"|default:"En cours" }}</p>
+                        <p class="text-gray-900">{{ site.date_fin_reelle|date_or_dash }}</p>
                     </div>
                 </div>
                 
