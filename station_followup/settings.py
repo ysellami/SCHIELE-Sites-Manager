@@ -135,7 +135,14 @@ TIME_ZONE = config('TIME_ZONE', default='Africa/Casablanca')
 
 USE_I18N = True
 
+USE_L10N = True
+
 USE_TZ = True
+
+# Format de date français par défaut
+DATE_FORMAT = 'd/m/Y'
+DATETIME_FORMAT = 'd/m/Y H:i'
+SHORT_DATE_FORMAT = 'd/m/Y'
 
 # Authentication URLs
 LOGIN_URL = '/users/login/'

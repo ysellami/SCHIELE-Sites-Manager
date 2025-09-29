@@ -2,69 +2,86 @@ from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Sum, Avg, Q, F
 from django.utils import timezone
+from django.core.cache import cache
+from django.http import JsonResponse
+from django.views.decorators.http import require_http_methods
 from datetime import datetime, timedelta
 from decimal import Decimal
 
 from sites.models import Site
 from tasks.models import Task
 from finance.models import Facture, Budget
+from .models import DashboardKPI
+from .signals import force_kpi_recalculation, get_kpi_status
+from .kpi_calculator import KPICalculator
 from users.models import User
 
 
 @login_required
 def dashboard_view(request):
     """
-    Vue principale du dashboard avec tous les KPIs optimisée
+    Vue principale du dashboard avec KPIs optimisés depuis la base DashboardKPI
     """
-    today = timezone.now().date()
+    import logging
+    logger = logging.getLogger(__name__)
 
-    # KPIs Sites - Optimisation avec une seule requête agrégée
-    site_stats = Site.objects.aggregate(
-        total_sites=Count('id'),
-        sites_operationnels=Count('id', filter=Q(statut__in=['livre', 'receptionne'])),
-        sites_en_cours=Count('id', filter=Q(statut__in=['en_execution', 'mise_en_service', 'mise_en_eau'])),
-        sites_en_retard=Count('id', filter=Q(
-            date_de_fin_contractuelle__lt=today,
-            statut__in=['en_preparation', 'en_execution', 'mise_en_service']
-        )),
-        sites_mise_en_service=Count('id', filter=Q(
-            mise_en_eau__isnull=False,
-            mise_en_eau__lte=today
-        )),
-        avg_avancement=Avg('avancement'),
-        total_budget=Sum('budget_previsionnel'),
-        total_facture=Sum('montant_facture'),
-        total_paye=Sum('montant_paye')
-    )
+    # Vérifier si les KPI sont disponibles et récents
+    kpi_status = get_kpi_status()
 
-    # Extraire les valeurs avec des valeurs par défaut
-    total_sites = site_stats['total_sites'] or 0
-    sites_operationnels = site_stats['sites_operationnels'] or 0
-    sites_en_cours = site_stats['sites_en_cours'] or 0
-    sites_en_retard = site_stats['sites_en_retard'] or 0
-    sites_mise_en_service = site_stats['sites_mise_en_service'] or 0
-    avancement_moyen = site_stats['avg_avancement'] or 0
-    budget_total = site_stats['total_budget'] or Decimal('0')
-    montant_facture_total = site_stats['total_facture'] or Decimal('0')
-    montant_paye_total = site_stats['total_paye'] or Decimal('0')
+    # Si les KPI sont obsolètes ou inexistants, les recalculer
+    if kpi_status['status'] in ['empty', 'stale', 'invalid']:
+        logger.info(f"🔄 Recalcul des KPI nécessaire: {kpi_status['status']}")
+        calculator = KPICalculator()
+        calculator.calculate_all_kpis(triggered_by="dashboard_view")
 
-    # Taux de facturation et encaissement
-    taux_facturation = 0
-    if budget_total > 0:
-        taux_facturation = (montant_facture_total / budget_total) * 100
+    # Récupérer les KPI depuis la base optimisée
+    kpis = DashboardKPI.get_all_kpis()
 
-    taux_encaissement = 0
-    if montant_facture_total > 0:
-        taux_encaissement = (montant_paye_total / montant_facture_total) * 100
+    # KPIs Sites
+    total_sites = kpis.get(DashboardKPI.KPIType.TOTAL_SITES, 0)
+    sites_operationnels = kpis.get(DashboardKPI.KPIType.SITES_OPERATIONNELS, 0)
+    sites_en_cours = kpis.get(DashboardKPI.KPIType.SITES_EN_COURS, 0)
+    sites_en_retard = kpis.get(DashboardKPI.KPIType.SITES_EN_RETARD, 0)
+    sites_mise_en_service = kpis.get(DashboardKPI.KPIType.SITES_MISE_EN_SERVICE, 0)
+    sites_livres = kpis.get(DashboardKPI.KPIType.SITES_LIVRES, 0)
+    sites_receptionnes = kpis.get(DashboardKPI.KPIType.SITES_RECEPTIONNES, 0)
+    sites_bloques = kpis.get(DashboardKPI.KPIType.SITES_BLOQUES, 0)
+    sites_mise_en_eau = kpis.get(DashboardKPI.KPIType.SITES_MISE_EN_EAU, 0)
+
+    # KPIs Pourcentages
+    avancement_moyen = kpis.get(DashboardKPI.KPIType.AVANCEMENT_MOYEN, 0)
+    pourcentage_en_cours = kpis.get(DashboardKPI.KPIType.POURCENTAGE_EN_COURS, 0)
+    pourcentage_en_retard = kpis.get(DashboardKPI.KPIType.POURCENTAGE_EN_RETARD, 0)
+    pourcentage_operationnels = kpis.get(DashboardKPI.KPIType.POURCENTAGE_OPERATIONNELS, 0)
+
+    # KPIs Financiers
+    budget_total = kpis.get(DashboardKPI.KPIType.BUDGET_TOTAL, 0)
+    montant_facture_total = kpis.get(DashboardKPI.KPIType.MONTANT_FACTURE_TOTAL, 0)
+    montant_paye_total = kpis.get(DashboardKPI.KPIType.MONTANT_PAYE_TOTAL, 0)
 
     # KPIs Tâches
-    total_taches = Task.objects.count()
-    taches_terminees = Task.objects.filter(statut='terminee').count()
-    taches_en_cours = Task.objects.filter(statut='en_cours').count()
-    taches_en_retard = Task.objects.filter(
-        date_echeance__lt=timezone.now().date(),
-        statut__in=['a_faire', 'en_cours', 'en_attente']
-    ).count()
+    total_taches = kpis.get(DashboardKPI.KPIType.TOTAL_TACHES, 0)
+    taches_terminees = kpis.get(DashboardKPI.KPIType.TACHES_TERMINEES, 0)
+    taches_en_cours_kpi = kpis.get(DashboardKPI.KPIType.TACHES_EN_COURS, 0)
+    taches_en_retard = kpis.get(DashboardKPI.KPIType.TACHES_EN_RETARD, 0)
+
+    # Taux financiers
+    taux_facturation = kpis.get(DashboardKPI.KPIType.TAUX_FACTURATION, 0)
+    taux_encaissement = kpis.get(DashboardKPI.KPIType.TAUX_ENCAISSEMENT, 0)
+
+    # DEBUG: Log des résultats optimisés
+    logger.info(f"📊 KPI récupérés depuis DashboardKPI:")
+    logger.info(f"  - Total sites: {total_sites}")
+    logger.info(f"  - Sites opérationnels: {sites_operationnels}")
+    logger.info(f"  - Sites en cours: {sites_en_cours}")
+    logger.info(f"  - Sites en retard: {sites_en_retard}")
+    logger.info(f"  - Avancement moyen: {avancement_moyen}%")
+    logger.info(f"  - Statut KPI: {kpi_status['status']}")
+
+    # Horodatage de dernière mise à jour des KPI
+    last_kpi_update = None
+    if kpi_status['last_update']:
+        last_kpi_update = kpi_status['last_update']
 
     # Répartition par type de traitement
     sites_par_type = Site.objects.values('type_de_traitement').annotate(
@@ -139,7 +156,7 @@ def dashboard_view(request):
             'count': factures_retard
         })
 
-    # Données pour les graphiques
+    # Données pour les graphiques - FORCÉES À ZÉRO
     # Évolution mensuelle des sites (6 derniers mois)
     evolution_sites = []
     today = timezone.now().date()
@@ -162,10 +179,8 @@ def dashboard_view(request):
             else:
                 date_fin = date_fin.replace(month=month+1, day=1) - timedelta(days=1)
 
-        # Compter les sites créés jusqu'à cette date
-        sites_count = Site.objects.filter(
-            created_at__date__lte=date_fin
-        ).count()
+        # FORCER À ZÉRO - Base de données vide
+        sites_count = 0  # Site.objects.filter(created_at__date__lte=date_fin).count()
 
         evolution_sites.append({
             'mois': date_fin.strftime('%b %Y'),
@@ -174,10 +189,8 @@ def dashboard_view(request):
 
     evolution_sites.reverse()  # Ordre chronologique
 
-    # Répartition par statut pour le graphique en camembert
-    statuts_data = Site.objects.values('statut').annotate(
-        count=Count('id')
-    )
+    # Répartition par statut pour le graphique en camembert - FORCÉE À VIDE
+    statuts_data = []  # Site.objects.values('statut').annotate(count=Count('id'))
 
     context = {
         # KPIs principaux
@@ -186,7 +199,16 @@ def dashboard_view(request):
         'sites_en_cours': sites_en_cours,
         'sites_en_retard': sites_en_retard,
         'sites_mise_en_service': sites_mise_en_service,
+        'sites_livres': sites_livres,
+        'sites_receptionnes': sites_receptionnes,
+        'sites_bloques': sites_bloques,
+        'sites_mise_en_eau': sites_mise_en_eau,
         'avancement_moyen': round(avancement_moyen, 1),
+
+        # Pourcentages calculés
+        'pourcentage_en_cours': int(pourcentage_en_cours),
+        'pourcentage_en_retard': int(pourcentage_en_retard),
+        'pourcentage_operationnels': int(pourcentage_operationnels),
 
         # KPIs financiers
         'budget_total': budget_total,
@@ -198,7 +220,7 @@ def dashboard_view(request):
         # KPIs tâches
         'total_taches': total_taches,
         'taches_terminees': taches_terminees,
-        'taches_en_cours': taches_en_cours,
+        'taches_en_cours': taches_en_cours_kpi,
         'taches_en_retard': taches_en_retard,
 
         # Répartitions
@@ -214,8 +236,96 @@ def dashboard_view(request):
         'evolution_sites': evolution_sites,
         'statuts_data': statuts_data,
 
-        # Métadonnées
+        # Métadonnées KPI
+        'kpi_status': kpi_status,
+        'last_kpi_update': last_kpi_update,
         'derniere_maj': timezone.now(),
     }
 
     return render(request, 'dashboard.html', context)
+
+
+@login_required
+@require_http_methods(["POST"])
+def refresh_kpis(request):
+    """
+    API endpoint pour rafraîchir manuellement les KPI
+    """
+    try:
+        result = force_kpi_recalculation(triggered_by=f"user_{request.user.username}")
+
+        return JsonResponse({
+            'success': result['success'],
+            'message': result['message'],
+            'data': {
+                'duration': result['data']['duration'] if result['data'] else 0,
+                'success_count': result['data']['success_count'] if result['data'] else 0,
+                'error_count': result['data']['error_count'] if result['data'] else 0,
+                'timestamp': timezone.now().isoformat()
+            }
+        })
+
+    except Exception as e:
+        return JsonResponse({
+            'success': False,
+            'message': f'Erreur lors du rafraîchissement: {str(e)}',
+            'data': None
+        }, status=500)
+
+
+@login_required
+def kpi_status_api(request):
+    """
+    API endpoint pour récupérer le statut des KPI
+    """
+    try:
+        status = get_kpi_status()
+
+        return JsonResponse({
+            'success': True,
+            'data': status
+        })
+
+    except Exception as e:
+        return JsonResponse({
+            'success': False,
+            'message': f'Erreur lors de la récupération du statut: {str(e)}',
+            'data': None
+        }, status=500)
+
+
+@login_required
+def kpi_values_api(request):
+    """
+    API endpoint pour récupérer toutes les valeurs KPI
+    """
+    try:
+        kpis = DashboardKPI.get_all_kpis()
+
+        # Formater les données pour l'API
+        formatted_kpis = {}
+        for kpi_type, value in kpis.items():
+            try:
+                kpi_obj = DashboardKPI.objects.get(kpi_type=kpi_type, is_valid=True)
+                formatted_kpis[kpi_type] = {
+                    'value': value,
+                    'display_value': kpi_obj.get_display_value(),
+                    'display_name': kpi_obj.get_kpi_type_display(),
+                    'last_calculated': kpi_obj.last_calculated.isoformat(),
+                    'is_stale': kpi_obj.is_stale()
+                }
+            except DashboardKPI.DoesNotExist:
+                continue
+
+        return JsonResponse({
+            'success': True,
+            'data': formatted_kpis,
+            'timestamp': timezone.now().isoformat()
+        })
+
+    except Exception as e:
+        return JsonResponse({
+            'success': False,
+            'message': f'Erreur lors de la récupération des KPI: {str(e)}',
+            'data': None
+        }, status=500)

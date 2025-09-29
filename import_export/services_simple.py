@@ -12,7 +12,7 @@ from datetime import datetime, date
 from decimal import Decimal, InvalidOperation
 
 from sites.models import Site
-from .models import SiteImportSession
+from .models import ImportExportSession
 
 logger = logging.getLogger(__name__)
 

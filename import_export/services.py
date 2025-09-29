@@ -16,7 +16,7 @@ import json
 import io
 
 from sites.models import Site
-from .models import SiteImportSession, SiteImportMapping
+from .models import ImportExportSession
 
 logger = logging.getLogger(__name__)
 
@@ -26,18 +26,66 @@ class SiteImportService:
     Service pour l'import des sites depuis Excel
     """
     
-    # Mapping par défaut des colonnes Excel vers les champs Site
+    # Mapping complet des colonnes Excel vers les champs Site - CORRIGÉ
     DEFAULT_MAPPING = {
+        # Champs de base
+        'code_station': 'code_station',
+        'libelle': 'libelle',
         'Région': 'region',
         'Province': 'province',
-        'Libellé': 'libelle',
-        'Type_de_traitement': 'type_traitement',
-        'Capacité_en_l/s': 'capacite_lps',
-        'Date_d\'OS': 'date_debut_contractuelle',
-        'Date_de_Fin_Contractuelle': 'date_fin_contractuelle',
-        'Chef_de_Projet': 'chef_projet',
-        'Responsable_Travaux': 'responsable_site',
+        'Type_de_traitement': 'type_de_traitement',
+        'Capacité_en_l/s': 'capacite_en_lps',
+        'latitude': 'latitude',
+        'longitude': 'longitude',
+        'statut': 'statut',
+
+        # Dates principales
+        'Date_d\'OS': 'date_dos',
+        'Date_dernier_Forage': 'date_dernier_forage',
+        'Date_de_Fin_Contractuelle': 'date_de_fin_contractuelle',
+        'Date_de_fin_prévue': 'date_de_fin_prevue',
+        'PV_prévue': 'pv_prevue',
+
+        # Études et validations (booléens)
+        'Essais_de_pompage': 'essais_de_pompage',
+        'Analyse_de_la_qualité_d\'eau': 'analyse_de_la_qualite_deau',
+        'Validation_définitive_du_site_par_la_CLS': 'validation_definitive_du_site_par_la_cls',
+
+        # Phases de travaux - dates
+        'GC_Début': 'gc_debut',
+        'GC_Fin': 'gc_fin',
+        'Raccordement_EB_Début': 'raccordement_eb_debut',
+        'Raccordement_EB_Fin': 'raccordement_eb_fin',
+        'Hydraulique_interne_Début': 'hydraulique_interne_debut',
+        'Hydraulique_interne_Fin': 'hydraulique_interne_fin',
+        'Raccordement_ET_Début': 'raccordement_et_debut',
+        'Raccordement_ET_Fin': 'raccordement_et_fin',
+        'Rejet_Début': 'rejet_debut',
+        'Rejet_Fin': 'rejet_fin',
+
+        # Phases électriques
+        'Réception_devis_Raccord_Elec': 'reception_devis_raccord_elec',
+        'Raccord_Elec_Début': 'raccord_elec_debut',
+        'Raccord_Elec_Fin': 'raccord_elec_fin',
+        'Raccord_Elec_Pose_Compteur': 'raccord_elec_pose_compteur',
+
+        # Mise en service
+        'Mise_En_Service_Début': 'mise_en_service_debut',
+        'Mise_En_Service_Fin': 'mise_en_service_fin',
+        'Mise_En_Eau': 'mise_en_eau',
+        'Réception_provisoire': 'reception_provisoire',
+
+        # Informations complémentaires
+        'Situation_forage': 'situation_forage',
         'Commentaires': 'commentaires',
+        'Chef_de_Projet': 'chef_de_projet',
+        'Responsable_Travaux': 'responsable_travaux',
+
+        # Planning et délais
+        'Délai_globale': 'delai_globale',
+        'Dépassement': 'depassement',
+        'Risque_de_pénalité': 'risque_de_penalite',
+        'Criticité': 'criticite',
     }
     
     # Transformation des types de traitement
@@ -48,7 +96,7 @@ class SiteImportService:
         'Dessalement': 'dessalement',
     }
     
-    def __init__(self, session: SiteImportSession):
+    def __init__(self, session):
         self.session = session
         self.erreurs = []
         self.avertissements = []
@@ -123,37 +171,84 @@ class SiteImportService:
                 erreurs_ligne = []
                 avertissements_ligne = []
                 
-                # Validation des champs obligatoires - AMÉLIORATION
-                libelle = row.get('Libellé', '')
+                # === VALIDATION DES CHAMPS OBLIGATOIRES ===
+                # Libellé
+                libelle = row.get('libelle', '')
                 if pd.isna(libelle) or not str(libelle).strip():
                     erreurs_ligne.append("Libellé manquant ou vide")
                 elif len(str(libelle).strip()) > 255:
                     erreurs_ligne.append(f"Libellé trop long (max 255 caractères): {len(str(libelle).strip())}")
 
+                # Région
                 region = row.get('Région', '')
                 if pd.isna(region) or not str(region).strip():
                     erreurs_ligne.append("Région manquante ou vide")
                 elif len(str(region).strip()) > 100:
                     erreurs_ligne.append(f"Région trop longue (max 100 caractères): {len(str(region).strip())}")
 
+                # Province
                 province = row.get('Province', '')
                 if pd.isna(province) or not str(province).strip():
                     erreurs_ligne.append("Province manquante ou vide")
                 elif len(str(province).strip()) > 100:
                     erreurs_ligne.append(f"Province trop longue (max 100 caractères): {len(str(province).strip())}")
 
-                # Validation du type de traitement - AMÉLIORATION
+                # Code station (si présent)
+                code_station = row.get('code_station', '')
+                if not pd.isna(code_station) and str(code_station).strip():
+                    code_clean = str(code_station).strip()
+                    if len(code_clean) > 50:
+                        erreurs_ligne.append(f"Code station trop long (max 50 caractères): {len(code_clean)}")
+                    # Vérifier l'unicité si nécessaire
+                    if Site.objects.filter(code_station=code_clean).exists():
+                        if not self.session.mettre_a_jour_existants:
+                            erreurs_ligne.append(f"Code station déjà existant: {code_clean}")
+
+                # === VALIDATION DES CHAMPS AVEC CHOIX ===
+                # Type de traitement - ÉLARGI pour inclure Déférisation
                 type_traitement = row.get('Type_de_traitement', '')
                 if not pd.isna(type_traitement) and str(type_traitement).strip():
                     type_clean = str(type_traitement).strip().lower()
-                    if type_clean not in ['dessalement', 'demineralisation', 'déminéralisation']:
-                        erreurs_ligne.append(f"Type de traitement invalide: '{type_traitement}'. Valeurs acceptées: Dessalement, Déminéralisation")
+                    types_valides = [
+                        'dessalement', 'demineralisation', 'déminéralisation',
+                        'déférisation', 'deferrisation'  # Ajout des types manquants
+                    ]
+                    if type_clean not in types_valides:
+                        erreurs_ligne.append(f"Type de traitement invalide: '{type_traitement}'. Valeurs acceptées: Dessalement, Déminéralisation, Déférisation")
                 else:
                     avertissements_ligne.append("Type de traitement non spécifié, 'Dessalement' sera utilisé par défaut")
-                
-                # Validation de la capacité - AMÉLIORATION
+
+                # Statut - ÉLARGI pour inclure les codes courts
+                statut = row.get('statut', '')
+                if not pd.isna(statut) and str(statut).strip():
+                    statut_valides = [
+                        'non_lancé', 'non_lance', 'en_préparation', 'en_preparation',
+                        'en_exécution', 'en_execution', 'mise_en_service', 'mise_en_eau',
+                        'livré', 'livre', 'réceptionné', 'receptionne', 'bloqué', 'bloque',
+                        # Codes courts couramment utilisés
+                        'mee', 'mes', 'gc', 'ep', 'livre', 'rec'
+                    ]
+                    if str(statut).strip().lower() not in statut_valides:
+                        avertissements_ligne.append(f"Statut non reconnu: '{statut}', 'Non lancé' sera utilisé")
+
+                # Situation forage
+                situation = row.get('Situation_forage', '')
+                if not pd.isna(situation) and str(situation).strip():
+                    situations_valides = ['non_réalisé', 'non_realise', 'en_cours', 'terminé', 'termine', 'validé', 'valide']
+                    if str(situation).strip().lower() not in situations_valides:
+                        avertissements_ligne.append(f"Situation forage non reconnue: '{situation}'")
+
+                # Criticité
+                criticite = row.get('Criticité', '')
+                if not pd.isna(criticite) and str(criticite).strip():
+                    criticites_valides = ['faible', 'moyenne', 'élevée', 'elevee', 'critique']
+                    if str(criticite).strip().lower() not in criticites_valides:
+                        avertissements_ligne.append(f"Criticité non reconnue: '{criticite}'")
+
+                # === VALIDATION DES CHAMPS NUMÉRIQUES ===
+                # Capacité
                 capacite = row.get('Capacité_en_l/s', '')
-                if not pd.isna(capacite) and str(capacite).strip():
+                if not pd.isna(capacite) and capacite is not None:
                     try:
                         capacite_val = float(capacite)
                         if capacite_val <= 0:
@@ -163,7 +258,47 @@ class SiteImportService:
                     except (ValueError, TypeError):
                         erreurs_ligne.append(f"Capacité invalide (doit être un nombre): {capacite}")
                 else:
-                    avertissements_ligne.append("Capacité non spécifiée, valeur par défaut utilisée")
+                    avertissements_ligne.append("Capacité non spécifiée, valeur par défaut (1.0) utilisée")
+
+                # Coordonnées GPS
+                latitude = row.get('latitude', '')
+                if not pd.isna(latitude) and latitude is not None:
+                    try:
+                        lat_val = float(latitude)
+                        if not (-90 <= lat_val <= 90):
+                            erreurs_ligne.append(f"Latitude invalide (doit être entre -90 et 90): {lat_val}")
+                    except (ValueError, TypeError):
+                        avertissements_ligne.append(f"Latitude invalide ignorée: {latitude}")
+
+                longitude = row.get('longitude', '')
+                if not pd.isna(longitude) and longitude is not None:
+                    try:
+                        lon_val = float(longitude)
+                        if not (-180 <= lon_val <= 180):
+                            erreurs_ligne.append(f"Longitude invalide (doit être entre -180 et 180): {lon_val}")
+                    except (ValueError, TypeError):
+                        avertissements_ligne.append(f"Longitude invalide ignorée: {longitude}")
+
+                # Délais
+                delai = row.get('Délai_globale', '')
+                if not pd.isna(delai) and delai is not None:
+                    try:
+                        delai_val = int(delai)
+                        if delai_val < 0:
+                            erreurs_ligne.append("Le délai global ne peut pas être négatif")
+                        elif delai_val > 3650:  # Plus de 10 ans
+                            avertissements_ligne.append(f"Délai global très long: {delai_val} jours")
+                    except (ValueError, TypeError):
+                        avertissements_ligne.append(f"Délai global invalide ignoré: {delai}")
+
+                depassement = row.get('Dépassement', '')
+                if not pd.isna(depassement) and depassement is not None:
+                    try:
+                        dep_val = int(depassement)
+                        if dep_val < 0:
+                            avertissements_ligne.append("Dépassement négatif (avance sur planning)")
+                    except (ValueError, TypeError):
+                        avertissements_ligne.append(f"Dépassement invalide, 0 sera utilisé: {depassement}")
                 
                 # Validation des dates
                 self._valider_dates_ligne(row, erreurs_ligne, avertissements_ligne)
@@ -300,7 +435,7 @@ class SiteImportService:
 
     def _nettoyer_dataframe(self, df):
         """
-        Nettoie le DataFrame des données Excel
+        Nettoie le DataFrame des données Excel - VERSION AMÉLIORÉE
         """
         # Supprimer les lignes complètement vides
         df = df.dropna(how='all')
@@ -308,11 +443,36 @@ class SiteImportService:
         # Nettoyer les noms de colonnes
         df.columns = df.columns.str.strip()
 
+        # Identifier les colonnes texte à nettoyer
+        colonnes_texte = [
+            'code_station', 'libelle', 'Région', 'Province', 'Type_de_traitement',
+            'statut', 'Situation_forage', 'Commentaires', 'Chef_de_Projet',
+            'Responsable_Travaux', 'Criticité'
+        ]
+
         # Remplacer les valeurs NaN par des chaînes vides pour les colonnes texte
-        colonnes_texte = ['Région', 'Province', 'Libellé', 'Type_de_traitement', 'Commentaires']
         for col in colonnes_texte:
             if col in df.columns:
-                df[col] = df[col].fillna('')
+                df[col] = df[col].fillna('').astype(str).str.strip()
+
+        # Nettoyer les colonnes numériques
+        colonnes_numeriques = ['Capacité_en_l/s', 'latitude', 'longitude', 'Délai_globale', 'Dépassement']
+        for col in colonnes_numeriques:
+            if col in df.columns:
+                # Remplacer les valeurs non numériques par NaN
+                df[col] = pd.to_numeric(df[col], errors='coerce')
+
+        # Les colonnes de dates et booléennes sont laissées telles quelles
+        # car elles seront traitées individuellement dans _convertir_ligne_vers_site
+
+        # Supprimer les lignes où les champs obligatoires sont vides
+        champs_obligatoires = ['libelle', 'Région', 'Province']
+        for champ in champs_obligatoires:
+            if champ in df.columns:
+                df = df[df[champ].str.strip() != '']
+
+        # Log des statistiques de nettoyage
+        logger.info(f"DataFrame nettoyé: {len(df)} lignes restantes après nettoyage")
 
         return df
 
@@ -409,108 +569,247 @@ class SiteImportService:
 
     def _convertir_ligne_vers_site(self, row):
         """
-        Convertit une ligne Excel vers les données Site
+        Convertit une ligne Excel vers les données Site - VERSION CORRIGÉE
         """
         site_data = {}
 
-        # Champs de base
-        site_data['libelle'] = str(row.get('Libellé', '')).strip()
+        # === CHAMPS DE BASE OBLIGATOIRES ===
+        # Code station (si présent dans Excel, sinon généré)
+        code_station = row.get('code_station')
+        if not pd.isna(code_station) and str(code_station).strip():
+            site_data['code_station'] = str(code_station).strip()
+
+        # Libellé
+        libelle = row.get('libelle')
+        if not pd.isna(libelle) and str(libelle).strip():
+            site_data['libelle'] = str(libelle).strip()
+
+        # Région et Province
         site_data['region'] = str(row.get('Région', '')).strip()
         site_data['province'] = str(row.get('Province', '')).strip()
 
-        # Type de traitement - CORRECTION: utiliser le bon nom de champ
-        type_traitement = str(row.get('Type_de_traitement', '')).strip().lower()
-        if type_traitement in ['dessalement', 'demineralisation', 'déminéralisation']:
-            if type_traitement in ['demineralisation', 'déminéralisation']:
-                site_data['type_de_traitement'] = 'demineralisation'
-            else:
-                site_data['type_de_traitement'] = 'dessalement'
+        # Type de traitement - CORRIGÉ ET ÉLARGI
+        type_traitement = str(row.get('Type_de_traitement', '')).strip()
+        type_clean = type_traitement.lower()
+
+        if type_clean in ['déminéralisation', 'demineralisation']:
+            site_data['type_de_traitement'] = 'demineralisation'
+        elif type_clean in ['dessalement']:
+            site_data['type_de_traitement'] = 'dessalement'
+        elif type_clean in ['déférisation', 'deferrisation']:
+            # Mapper Déférisation vers Déminéralisation (traitement similaire)
+            site_data['type_de_traitement'] = 'demineralisation'
         else:
             site_data['type_de_traitement'] = 'dessalement'  # Valeur par défaut
 
-        # Capacité - CORRECTION: utiliser le bon nom de champ
+        # Capacité - CORRIGÉ
         capacite = row.get('Capacité_en_l/s')
-        if not pd.isna(capacite):
+        if not pd.isna(capacite) and capacite is not None:
             try:
-                site_data['capacite_en_lps'] = float(capacite)
-            except (ValueError, TypeError):
-                site_data['capacite_en_lps'] = 1.0  # Valeur par défaut
+                site_data['capacite_en_lps'] = Decimal(str(capacite))
+            except (ValueError, TypeError, InvalidOperation):
+                site_data['capacite_en_lps'] = Decimal('1.0')
         else:
-            site_data['capacite_en_lps'] = 1.0  # Valeur par défaut
+            site_data['capacite_en_lps'] = Decimal('1.0')
 
-        # Dates - CORRECTION: utiliser les bons noms de champs du modèle
-        date_os = row.get('Date_d\'OS')
-        if not pd.isna(date_os):
-            converted_date = self._convertir_date(date_os)
-            if converted_date:
-                site_data['date_dos'] = converted_date  # Correspond au champ du modèle
+        # Coordonnées GPS
+        latitude = row.get('latitude')
+        if not pd.isna(latitude) and latitude is not None:
+            try:
+                site_data['latitude'] = Decimal(str(latitude))
+            except (ValueError, TypeError, InvalidOperation):
+                pass
 
-        date_fin = row.get('Date_de_Fin_Contractuelle')
-        if not pd.isna(date_fin):
-            converted_date = self._convertir_date(date_fin)
-            if converted_date:
-                site_data['date_de_fin_contractuelle'] = converted_date  # Correspond au champ du modèle
+        longitude = row.get('longitude')
+        if not pd.isna(longitude) and longitude is not None:
+            try:
+                site_data['longitude'] = Decimal(str(longitude))
+            except (ValueError, TypeError, InvalidOperation):
+                pass
 
-        # Dates par défaut si non fournies - utiliser les bons noms de champs
-        if 'date_dos' not in site_data:
-            from datetime import date
-            site_data['date_dos'] = date.today()
+        # Statut - ÉLARGI avec codes courts
+        statut = row.get('statut')
+        if not pd.isna(statut) and str(statut).strip():
+            statut_clean = str(statut).strip().lower().replace(' ', '_')
+            # Mapper vers les choix valides du modèle
+            statut_mapping = {
+                'non_lancé': 'non_lance',
+                'non_lance': 'non_lance',
+                'en_préparation': 'en_preparation',
+                'en_preparation': 'en_preparation',
+                'en_exécution': 'en_execution',
+                'en_execution': 'en_execution',
+                'mise_en_service': 'mise_en_service',
+                'mise_en_eau': 'mise_en_eau',
+                'livré': 'livre',
+                'livre': 'livre',
+                'réceptionné': 'receptionne',
+                'receptionne': 'receptionne',
+                'bloqué': 'bloque',
+                'bloque': 'bloque',
+                # Codes courts couramment utilisés
+                'mee': 'mise_en_eau',
+                'mes': 'mise_en_service',
+                'gc': 'en_execution',  # Génie Civil en cours
+                'ep': 'en_preparation',
+                'rec': 'receptionne'
+            }
+            site_data['statut'] = statut_mapping.get(statut_clean, 'non_lance')
+        else:
+            site_data['statut'] = 'non_lance'
 
-        if 'date_de_fin_contractuelle' not in site_data:
-            from datetime import date, timedelta
-            site_data['date_de_fin_contractuelle'] = date.today() + timedelta(days=365)
+        # === DATES PRINCIPALES ===
+        # Traiter toutes les dates avec la fonction améliorée
+        date_fields = [
+            ('Date_d\'OS', 'date_dos'),
+            ('Date_dernier_Forage', 'date_dernier_forage'),
+            ('Date_de_Fin_Contractuelle', 'date_de_fin_contractuelle'),
+            ('Date_de_fin_prévue', 'date_de_fin_prevue'),
+            ('PV_prévue', 'pv_prevue'),
+            ('GC_Début', 'gc_debut'),
+            ('GC_Fin', 'gc_fin'),
+            ('Raccordement_EB_Début', 'raccordement_eb_debut'),
+            ('Raccordement_EB_Fin', 'raccordement_eb_fin'),
+            ('Hydraulique_interne_Début', 'hydraulique_interne_debut'),
+            ('Hydraulique_interne_Fin', 'hydraulique_interne_fin'),
+            ('Raccordement_ET_Début', 'raccordement_et_debut'),
+            ('Raccordement_ET_Fin', 'raccordement_et_fin'),
+            ('Rejet_Début', 'rejet_debut'),
+            ('Rejet_Fin', 'rejet_fin'),
+            ('Réception_devis_Raccord_Elec', 'reception_devis_raccord_elec'),
+            ('Raccord_Elec_Début', 'raccord_elec_debut'),
+            ('Raccord_Elec_Fin', 'raccord_elec_fin'),
+            ('Raccord_Elec_Pose_Compteur', 'raccord_elec_pose_compteur'),
+            ('Mise_En_Service_Début', 'mise_en_service_debut'),
+            ('Mise_En_Service_Fin', 'mise_en_service_fin'),
+            ('Mise_En_Eau', 'mise_en_eau'),
+            ('Réception_provisoire', 'reception_provisoire')
+        ]
 
-        # Responsables - CORRECTION: utiliser les bons noms de champs (CharField dans le modèle)
-        chef_projet = row.get('Chef_de_Projet')
-        if not pd.isna(chef_projet) and str(chef_projet).strip():
-            site_data['chef_de_projet'] = str(chef_projet).strip()
+        for excel_col, model_field in date_fields:
+            date_value = row.get(excel_col)
+            if not pd.isna(date_value) and date_value is not None:
+                converted_date = self._convertir_date(date_value)
+                if converted_date:
+                    site_data[model_field] = converted_date
 
-        responsable = row.get('Responsable_Travaux')
-        if not pd.isna(responsable) and str(responsable).strip():
-            site_data['responsable_travaux'] = str(responsable).strip()
+        # === CHAMPS BOOLÉENS ===
+        # Attention: certains champs "booléens" dans Excel contiennent des dates
+        boolean_fields = [
+            ('Essais_de_pompage', 'essais_de_pompage'),
+            ('Analyse_de_la_qualité_d\'eau', 'analyse_de_la_qualite_deau'),
+            ('Validation_définitive_du_site_par_la_CLS', 'validation_definitive_du_site_par_la_cls'),
+            ('Risque_de_pénalité', 'risque_de_penalite')
+        ]
 
-        # Commentaires
-        commentaires = row.get('Commentaires')
-        if not pd.isna(commentaires) and str(commentaires).strip():
-            site_data['commentaires'] = str(commentaires).strip()
+        for excel_col, model_field in boolean_fields:
+            value = row.get(excel_col)
+            if not pd.isna(value) and value is not None:
+                # Si c'est une date, considérer comme True (action effectuée)
+                if isinstance(value, datetime):
+                    site_data[model_field] = True
+                elif isinstance(value, str):
+                    value_clean = str(value).strip().lower()
+                    site_data[model_field] = value_clean in ['oui', 'yes', 'true', '1', 'vrai']
+                elif isinstance(value, (int, float)):
+                    site_data[model_field] = bool(value)
+                else:
+                    site_data[model_field] = False
+            else:
+                site_data[model_field] = False
 
-        # Entreprises (si présentes dans le fichier Excel)
-        maitre_oeuvre = row.get('Maître_d\'œuvre')
-        if not pd.isna(maitre_oeuvre) and str(maitre_oeuvre).strip():
-            site_data['maitre_oeuvre'] = str(maitre_oeuvre).strip()
+        # === CHAMPS TEXTE ===
+        text_fields = [
+            ('Commentaires', 'commentaires'),
+            ('Chef_de_Projet', 'chef_de_projet'),
+            ('Responsable_Travaux', 'responsable_travaux')
+        ]
 
-        entreprise = row.get('Entreprise_principale')
-        if not pd.isna(entreprise) and str(entreprise).strip():
-            site_data['entreprise_principale'] = str(entreprise).strip()
+        for excel_col, model_field in text_fields:
+            value = row.get(excel_col)
+            if not pd.isna(value) and str(value).strip():
+                site_data[model_field] = str(value).strip()
 
-        # Générer un code station unique - CORRECTION: utiliser le bon nom de champ
-        site_data['code_station'] = self._generer_code_station(site_data)
+        # === CHAMPS AVEC CHOIX ===
+        # Situation forage
+        situation = row.get('Situation_forage')
+        if not pd.isna(situation) and str(situation).strip():
+            situation_clean = str(situation).strip().lower().replace(' ', '_')
+            situation_mapping = {
+                'non_réalisé': 'non_realise',
+                'non_realise': 'non_realise',
+                'en_cours': 'en_cours',
+                'terminé': 'termine',
+                'termine': 'termine',
+                'validé': 'valide',
+                'valide': 'valide'
+            }
+            site_data['situation_forage'] = situation_mapping.get(situation_clean, 'non_realise')
+        else:
+            site_data['situation_forage'] = 'non_realise'
 
-        # Valeurs par défaut - utiliser les bons noms de champs du modèle
-        site_data['statut'] = 'non_lance'
+        # Criticité
+        criticite = row.get('Criticité')
+        if not pd.isna(criticite) and str(criticite).strip():
+            criticite_clean = str(criticite).strip().lower()
+            criticite_mapping = {
+                'faible': 'faible',
+                'moyenne': 'moyenne',
+                'élevée': 'elevee',
+                'elevee': 'elevee',
+                'critique': 'critique'
+            }
+            site_data['criticite'] = criticite_mapping.get(criticite_clean, 'faible')
+        else:
+            site_data['criticite'] = 'faible'
+
+        # === CHAMPS NUMÉRIQUES ===
+        # Délai global
+        delai = row.get('Délai_globale')
+        if not pd.isna(delai) and delai is not None:
+            try:
+                site_data['delai_globale'] = int(delai)
+            except (ValueError, TypeError):
+                pass
+
+        # Dépassement
+        depassement = row.get('Dépassement')
+        if not pd.isna(depassement) and depassement is not None:
+            try:
+                site_data['depassement'] = int(depassement)
+            except (ValueError, TypeError):
+                site_data['depassement'] = 0
+        else:
+            site_data['depassement'] = 0
+
+        # === GÉNÉRER CODE STATION SI NÉCESSAIRE ===
+        if 'code_station' not in site_data or not site_data['code_station']:
+            site_data['code_station'] = self._generer_code_station(site_data)
+
+        # === VALEURS PAR DÉFAUT POUR CHAMPS OBLIGATOIRES ===
         site_data['avancement'] = 0
-        site_data['budget_previsionnel'] = 0
-        site_data['montant_facture'] = 0
-        site_data['montant_paye'] = 0
+        site_data['montant_facture'] = Decimal('0.00')
+        site_data['montant_paye'] = Decimal('0.00')
+        site_data['is_active'] = True
 
         return site_data
 
     def _convertir_date(self, valeur_date):
         """
-        Convertit une valeur en date avec support prioritaire du format français DD/MM/YYYY
+        Convertit une valeur en date - OPTIMISÉ pour Excel avec objets datetime
         """
-        if pd.isna(valeur_date):
+        if pd.isna(valeur_date) or valeur_date is None:
             return None
 
-        # Si c'est déjà un objet datetime/timestamp
+        # PRIORITÉ 1: Si c'est déjà un objet datetime/timestamp (cas Excel)
         if isinstance(valeur_date, (datetime, pd.Timestamp)):
             return valeur_date.date()
 
-        # Si c'est un objet date
+        # PRIORITÉ 2: Si c'est un objet date
         if isinstance(valeur_date, date):
             return valeur_date
 
-        # Si c'est une chaîne de caractères
+        # PRIORITÉ 3: Si c'est une chaîne de caractères
         if isinstance(valeur_date, str):
             valeur_date = valeur_date.strip()
             if not valeur_date:
@@ -524,6 +823,8 @@ class SiteImportService:
                 '%Y-%m-%d',    # Format ISO YYYY-MM-DD
                 '%d/%m/%y',    # Format français court DD/MM/YY
                 '%d-%m-%y',    # Format français court DD-MM-YY
+                '%Y/%m/%d',    # Format US YYYY/MM/DD
+                '%m/%d/%Y',    # Format US MM/DD/YYYY
             ]
 
             for fmt in formats:
@@ -536,21 +837,38 @@ class SiteImportService:
                         if parsed_date.year < 1950:
                             parsed_date = parsed_date.replace(year=parsed_date.year + 100)
 
+                    # Validation de cohérence générale
+                    if parsed_date.year < 1900 or parsed_date.year > 2100:
+                        continue
+
                     return parsed_date
 
                 except ValueError:
                     continue
 
-        # Si c'est un nombre (timestamp Excel)
+        # PRIORITÉ 4: Si c'est un nombre (timestamp Excel ou Unix)
         if isinstance(valeur_date, (int, float)):
             try:
-                # Excel stocke les dates comme nombre de jours depuis 1900-01-01
-                if valeur_date > 25569:  # 1970-01-01 en format Excel
-                    excel_date = pd.to_datetime(valeur_date, origin='1899-12-30', unit='D')
+                # Cas 1: Timestamp Excel (nombre de jours depuis 1900-01-01)
+                if 1 <= valeur_date <= 100000:  # Plage raisonnable pour Excel
+                    # Excel compte depuis 1900-01-01, mais a un bug pour 1900 (année bissextile)
+                    if valeur_date > 59:  # Après le 28 février 1900
+                        valeur_date -= 1  # Corriger le bug Excel
+
+                    base_date = datetime(1900, 1, 1)
+                    excel_date = base_date + timedelta(days=valeur_date - 1)
                     return excel_date.date()
-            except:
+
+                # Cas 2: Timestamp Unix (secondes depuis 1970-01-01)
+                elif valeur_date > 946684800:  # 2000-01-01 en timestamp Unix
+                    unix_date = datetime.fromtimestamp(valeur_date)
+                    return unix_date.date()
+
+            except (ValueError, OSError, OverflowError):
                 pass
 
+        # Si aucune conversion n'a fonctionné
+        logger.warning(f"Impossible de convertir la date: {valeur_date} ({type(valeur_date)})")
         return None
 
     def _generer_code_station(self, site_data):
@@ -695,40 +1013,77 @@ class SiteExportService:
 
     def exporter_sites(self, sites_queryset, nom_fichier=None):
         """
-        Exporte les sites vers Excel
+        Exporte les sites vers Excel avec tous les champs et format français
         """
         try:
             if not nom_fichier:
                 nom_fichier = f"export_sites_{timezone.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
 
-            # Préparer les données
+            # Optimiser la requête avec select_related pour éviter les N+1 queries
+            # Attention: ne pas réordonner un queryset déjà slicé
+            if hasattr(sites_queryset, '_result_cache') or sites_queryset._sliced:
+                # Le queryset est déjà évalué ou slicé, on le convertit en liste
+                sites_list = list(sites_queryset)
+            else:
+                # On peut encore optimiser et ordonner
+                sites_list = list(sites_queryset.select_related(
+                    'responsable_site', 'chef_projet'
+                ).order_by('code_station'))
+
+            # Préparer les données avec TOUS les champs du modèle Site
             donnees = []
-            for site in sites_queryset:
+            for site in sites_list:
                 donnees.append({
-                    'Code Site': site.code_site,
-                    'Libellé': site.libelle,
-                    'Région': site.region,
-                    'Province': site.province,
-                    'Commune': site.commune or '',
-                    'Type de traitement': site.get_type_traitement_display(),
-                    'Capacité (l/s)': site.capacite_lps,
-                    'Statut': site.get_statut_display(),
-                    'Avancement (%)': site.avancement,
-                    'Budget prévisionnel': site.budget_previsionnel,
-                    'Montant facturé': site.montant_facture,
-                    'Montant payé': site.montant_paye,
-                    'Date début contractuelle': self._formater_date_francaise(site.date_debut_contractuelle),
-                    'Date fin contractuelle': self._formater_date_francaise(site.date_fin_contractuelle),
+                    # Identification
+                    'Code Station': site.code_station or '',
+                    'Libellé': site.libelle or '',
+                    'Région': site.region or '',
+                    'Province': site.province or '',
+
+                    # Caractéristiques techniques
+                    'Type de traitement': site.get_type_de_traitement_display() if site.type_de_traitement else '',
+                    'Capacité (L/s)': float(site.capacite_en_lps) if site.capacite_en_lps else 0,
+
+                    # Statut et avancement
+                    'Statut': site.get_statut_display() if site.statut else '',
+                    'Avancement (%)': site.avancement or 0,
+
+                    # Aspects financiers
+                    'Budget prévisionnel': float(site.budget_previsionnel) if site.budget_previsionnel else 0,
+                    'Montant facturé': float(site.montant_facture) if site.montant_facture else 0,
+                    'Montant payé': float(site.montant_paye) if site.montant_paye else 0,
+
+                    # Dates - Format français DD/MM/YYYY
                     'Date d\'OS': self._formater_date_francaise(site.date_dos),
+                    'Date début contractuelle': self._formater_date_francaise(site.date_debut_contractuelle),
+                    'Date fin contractuelle': self._formater_date_francaise(site.date_de_fin_contractuelle),
                     'Date dernier forage': self._formater_date_francaise(site.date_dernier_forage),
+                    'Date mise en service début': self._formater_date_francaise(site.mise_en_service_debut),
+                    'Date mise en service fin': self._formater_date_francaise(site.mise_en_service_fin),
+                    'Date réception provisoire': self._formater_date_francaise(site.reception_provisoire),
+                    'GC Début': self._formater_date_francaise(site.gc_debut),
+                    'GC Fin': self._formater_date_francaise(site.gc_fin),
+
+                    # Intervenants
                     'Maître d\'œuvre': site.maitre_oeuvre or '',
                     'Entreprise principale': site.entreprise_principale or '',
                     'Responsable site': site.responsable_site.get_full_name() if site.responsable_site else '',
                     'Chef de projet': site.chef_projet.get_full_name() if site.chef_projet else '',
-                    'Latitude': site.latitude,
-                    'Longitude': site.longitude,
-                    'Date création': site.created_at.strftime('%d/%m/%Y %H:%M'),
-                    'Date modification': site.updated_at.strftime('%d/%m/%Y %H:%M'),
+                    'Chef de projet (texte)': site.chef_de_projet or '',
+                    'Responsable travaux': site.responsable_travaux or '',
+
+                    # Localisation
+                    'Latitude': float(site.latitude) if site.latitude else 0,
+                    'Longitude': float(site.longitude) if site.longitude else 0,
+
+                    # Informations complémentaires
+                    'Commentaires': site.commentaires or '',
+                    'Criticité': site.get_criticite_display() if site.criticite else '',
+                    'Situation forage': site.get_situation_forage_display() if site.situation_forage else '',
+
+                    # Métadonnées
+                    'Date création': site.created_at.strftime('%d/%m/%Y %H:%M') if site.created_at else '',
+                    'Date modification': site.updated_at.strftime('%d/%m/%Y %H:%M') if site.updated_at else '',
                 })
 
             # Créer le DataFrame
@@ -771,28 +1126,41 @@ class SiteExportService:
 
     def exporter_sites_csv(self, sites_queryset, options=None):
         """
-        Exporte les sites vers CSV
+        Exporte les sites vers CSV avec tous les champs et format français
         """
-        import pandas as pd
         from django.http import HttpResponse
         from datetime import datetime
 
-        # Préparer les données
+        # Optimiser la requête en évitant les erreurs de slice
+        if hasattr(sites_queryset, '_result_cache') or sites_queryset._sliced:
+            sites_list = list(sites_queryset)
+        else:
+            sites_list = list(sites_queryset.select_related(
+                'responsable_site', 'chef_projet'
+            ).order_by('code_station'))
+
+        # Préparer les données avec les champs principaux (CSV plus léger qu'Excel)
         data = []
-        for site in sites_queryset:
+        for site in sites_list:
             data.append({
-                'Code Site': site.code_site,
-                'Libellé': site.libelle,
-                'Région': site.region,
-                'Province': site.province,
-                'Type de traitement': site.get_type_traitement_display(),
-                'Capacité (L/s)': float(site.capacite_lps),
-                'Statut': site.get_statut_display(),
-                'Avancement (%)': site.avancement,
-                'Date début contractuelle': self._formater_date_francaise(site.date_debut_contractuelle),
-                'Date fin contractuelle': self._formater_date_francaise(site.date_fin_contractuelle),
+                'Code Station': site.code_station or '',
+                'Libellé': site.libelle or '',
+                'Région': site.region or '',
+                'Province': site.province or '',
+                'Type de traitement': site.get_type_de_traitement_display() if site.type_de_traitement else '',
+                'Capacité (L/s)': float(site.capacite_en_lps) if site.capacite_en_lps else 0,
+                'Statut': site.get_statut_display() if site.statut else '',
+                'Avancement (%)': site.avancement or 0,
+                'Budget prévisionnel': float(site.budget_previsionnel) if site.budget_previsionnel else 0,
                 'Date d\'OS': self._formater_date_francaise(site.date_dos),
+                'Date début contractuelle': self._formater_date_francaise(site.date_debut_contractuelle),
+                'Date fin contractuelle': self._formater_date_francaise(site.date_de_fin_contractuelle),
                 'Date dernier forage': self._formater_date_francaise(site.date_dernier_forage),
+                'Maître d\'œuvre': site.maitre_oeuvre or '',
+                'Entreprise principale': site.entreprise_principale or '',
+                'Chef de projet': site.chef_projet.get_full_name() if site.chef_projet else '',
+                'Latitude': float(site.latitude) if site.latitude else 0,
+                'Longitude': float(site.longitude) if site.longitude else 0,
             })
 
         # Créer le DataFrame
@@ -803,35 +1171,82 @@ class SiteExportService:
         filename = f"export_sites_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
         response['Content-Disposition'] = f'attachment; filename="{filename}"'
 
-        # Écrire le CSV avec BOM pour Excel
+        # Écrire le CSV avec BOM pour Excel français
         response.write('\ufeff')  # BOM UTF-8
-        df.to_csv(response, index=False, encoding='utf-8')
+        df.to_csv(response, index=False, encoding='utf-8', sep=';')  # Séparateur français
 
         return response
 
     def exporter_sites_json(self, sites_queryset, options=None):
         """
-        Exporte les sites vers JSON
+        Exporte les sites vers JSON avec structure complète
         """
         from django.http import HttpResponse
         from datetime import datetime
         import json
 
-        # Préparer les données
-        data = []
-        for site in sites_queryset:
-            data.append({
-                'code_site': site.code_site,
-                'libelle': site.libelle,
-                'region': site.region,
-                'province': site.province,
-                'type_traitement': site.type_traitement,
-                'capacite_lps': float(site.capacite_lps),
-                'statut': site.statut,
-                'avancement': site.avancement,
-                'date_debut_contractuelle': site.date_debut_contractuelle.isoformat() if site.date_debut_contractuelle else None,
-                'date_fin_contractuelle': site.date_fin_contractuelle.isoformat() if site.date_fin_contractuelle else None,
-            })
+        # Optimiser la requête en évitant les erreurs de slice
+        if hasattr(sites_queryset, '_result_cache') or sites_queryset._sliced:
+            sites_list = list(sites_queryset)
+        else:
+            sites_list = list(sites_queryset.select_related(
+                'responsable_site', 'chef_projet'
+            ).order_by('code_station'))
+
+        # Préparer les données avec structure complète
+        data = {
+            'export_info': {
+                'date_export': datetime.now().isoformat(),
+                'nombre_sites': len(sites_list),
+                'format': 'JSON',
+                'version': '2.0'
+            },
+            'sites': []
+        }
+
+        for site in sites_list:
+            site_data = {
+                'identification': {
+                    'code_station': site.code_station or '',
+                    'libelle': site.libelle or '',
+                    'region': site.region or '',
+                    'province': site.province or '',
+                },
+                'technique': {
+                    'type_traitement': site.type_de_traitement or '',
+                    'capacite_lps': float(site.capacite_en_lps) if site.capacite_en_lps else 0,
+                },
+                'statut': {
+                    'statut': site.statut or '',
+                    'avancement': site.avancement or 0,
+                },
+                'financier': {
+                    'budget_previsionnel': float(site.budget_previsionnel) if site.budget_previsionnel else 0,
+                    'montant_facture': float(site.montant_facture) if site.montant_facture else 0,
+                    'montant_paye': float(site.montant_paye) if site.montant_paye else 0,
+                },
+                'dates': {
+                    'date_dos': site.date_dos.isoformat() if site.date_dos else None,
+                    'date_debut_contractuelle': site.date_debut_contractuelle.isoformat() if site.date_debut_contractuelle else None,
+                    'date_fin_contractuelle': site.date_de_fin_contractuelle.isoformat() if site.date_de_fin_contractuelle else None,
+                    'date_dernier_forage': site.date_dernier_forage.isoformat() if site.date_dernier_forage else None,
+                },
+                'localisation': {
+                    'latitude': float(site.latitude) if site.latitude else 0,
+                    'longitude': float(site.longitude) if site.longitude else 0,
+                },
+                'intervenants': {
+                    'maitre_oeuvre': site.maitre_oeuvre or '',
+                    'entreprise_principale': site.entreprise_principale or '',
+                    'chef_projet': site.chef_projet.get_full_name() if site.chef_projet else '',
+                    'responsable_site': site.responsable_site.get_full_name() if site.responsable_site else '',
+                },
+                'metadonnees': {
+                    'created_at': site.created_at.isoformat() if site.created_at else None,
+                    'updated_at': site.updated_at.isoformat() if site.updated_at else None,
+                }
+            }
+            data['sites'].append(site_data)
 
         # Créer la réponse JSON
         response = HttpResponse(content_type='application/json; charset=utf-8')

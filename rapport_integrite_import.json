@@ -1,0 +1,84 @@
+{
+  "statistiques": {
+    "total_sites_excel": 6,
+    "sites_non_importes": 1,
+    "sites_avec_differences": 3,
+    "sites_parfaits": 2,
+    "taux_import": 83.33,
+    "taux_integrite": 33.33,
+    "total_differences": 4
+  },
+  "sites_non_importes": [
+    {
+      "ligne_excel": 7,
+      "code_station": "SITE_INEXISTANT_001",
+      "libelle": "Site de test inexistant",
+      "region": "REGION_TEST"
+    }
+  ],
+  "differences_par_site": {
+    "CS-003": {
+      "ligne_excel": 3,
+      "differences": {
+        "capacite_en_lps": {
+          "colonne_excel": "Capacité_en_l/s",
+          "valeur_excel": null,
+          "valeur_db": "0.00",
+          "type": "decimal"
+        }
+      }
+    },
+    "CS-005": {
+      "ligne_excel": 4,
+      "differences": {
+        "libelle": {
+          "colonne_excel": "Libellé",
+          "valeur_excel": "LIBELLÉ MODIFIÉ POUR TEST",
+          "valeur_db": "Ouled Ghanem",
+          "type": "string"
+        }
+      }
+    },
+    "CS-006": {
+      "ligne_excel": 5,
+      "differences": {
+        "latitude": {
+          "colonne_excel": "Latitude",
+          "valeur_excel": "999.999",
+          "valeur_db": null,
+          "type": "decimal"
+        },
+        "longitude": {
+          "colonne_excel": "Longitude",
+          "valeur_excel": "-999.999",
+          "valeur_db": null,
+          "type": "decimal"
+        }
+      }
+    }
+  },
+  "erreurs_par_type": {
+    "decimal": 3,
+    "string": 1
+  },
+  "recommandations": [
+    {
+      "type": "Nombres décimaux",
+      "probleme": "3 erreurs de conversion numérique",
+      "solution": "Améliorer la gestion des formats numériques français",
+      "code_suggestion": "\n# Améliorer la conversion des nombres:\ndef convertir_nombre_francais(valeur):\n    if isinstance(valeur, str):\n        valeur = valeur.replace(',', '.').replace(' ', '').strip()\n    return Decimal(str(valeur)) if valeur else None\n"
+    },
+    {
+      "type": "Sites non importés",
+      "probleme": "1 sites non importés",
+      "solution": "Vérifier les codes station et la logique d'import",
+      "code_suggestion": "\n# Ajouter logging détaillé dans simple_excel_import():\nlogger.info(f\"Tentative d'import site: {code_station}\")\nif not code_station:\n    logger.warning(f\"Ligne {index}: Code station vide\")\n"
+    },
+    {
+      "type": "Mapping colonnes",
+      "probleme": "Colonnes les plus problématiques: capacite_en_lps (1 erreurs), libelle (1 erreurs), latitude (1 erreurs)",
+      "solution": "Revoir le mapping des colonnes Excel vers les champs du modèle",
+      "code_suggestion": "\n# Vérifier le mapping dans header_mapping:\nheader_mapping = {\n    # Corriger ces mappings problématiques:\n        'capacite_en_lps': 'champ_correct',\n    'libelle': 'champ_correct',\n    'latitude': 'champ_correct',\n}\n"
+    }
+  ]
+}

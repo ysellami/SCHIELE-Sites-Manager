@@ -31,23 +31,23 @@
         <div class="flex flex-wrap gap-3">
             <button class="filter-chip active">
                 <i class="fas fa-list mr-2"></i>
-                Tous (163)
+                Tous ({{ total_sites|default:0 }})
             </button>
             <button class="filter-chip">
                 <i class="fas fa-play mr-2"></i>
-                En cours (57)
+                En cours ({{ sites_en_cours|default:0 }})
             </button>
             <button class="filter-chip">
                 <i class="fas fa-pause mr-2"></i>
-                En attente (23)
+                En attente ({{ sites_en_attente|default:0 }})
             </button>
             <button class="filter-chip">
                 <i class="fas fa-check mr-2"></i>
-                Terminés (71)
+                Terminés ({{ sites_termines|default:0 }})
             </button>
             <button class="filter-chip">
                 <i class="fas fa-exclamation-triangle mr-2 text-red-500"></i>
-                En retard (12)
+                En retard ({{ sites_en_retard|default:0 }})
             </button>
         </div>
     </div>
@@ -296,7 +296,7 @@
         <div class="px-6 py-4 border-t border-gray-200">
             <div class="flex items-center justify-between">
                 <div class="text-sm text-gray-700">
-                    Affichage de <span class="font-medium">1</span> à <span class="font-medium">10</span> sur <span class="font-medium">163</span> résultats
+                    Affichage de <span class="font-medium">1</span> à <span class="font-medium">10</span> sur <span class="font-medium">{{ total_sites|default:0 }}</span> résultats
                 </div>
                 <div class="flex items-center space-x-2">
                     <button class="btn-pagination" disabled>

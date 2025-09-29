@@ -450,6 +450,42 @@
         background: linear-gradient(90deg, #10b981, #059669);
         transition: width 0.3s ease;
     }
+
+    /* Styles pour les commentaires */
+    .comment-cell {
+        max-width: 200px;
+        position: relative;
+    }
+
+    .comment-preview {
+        font-size: 0.9rem;
+        line-height: 1.4;
+        color: #374151;
+        word-wrap: break-word;
+    }
+
+    .comment-cell:hover {
+        cursor: help;
+    }
+
+    /* Tooltip pour les commentaires complets */
+    .comment-cell[title]:hover::after {
+        content: attr(title);
+        position: absolute;
+        bottom: 100%;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #1f2937;
+        color: white;
+        padding: 8px 12px;
+        border-radius: 6px;
+        font-size: 0.85rem;
+        white-space: pre-wrap;
+        max-width: 300px;
+        z-index: 1000;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        margin-bottom: 5px;
+    }
     
     .progress-text {
         font-size: 0.875rem;
@@ -510,7 +546,39 @@
     /* Type colors */
     .type-dessalement { background: #dbeafe; color: #1d4ed8; }
     .type-demineralisation { background: #d1fae5; color: #065f46; }
-    
+
+    /* Navigation tabs */
+    .view-navigation {
+        background: white;
+        padding: 1rem 2rem;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        gap: 1rem;
+    }
+
+    .nav-tab {
+        padding: 0.75rem 1.5rem;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        background: white;
+        color: #6b7280;
+        text-decoration: none;
+        font-weight: 500;
+        transition: all 0.2s;
+    }
+
+    .nav-tab:hover {
+        background: #f9fafb;
+        color: #374151;
+        text-decoration: none;
+    }
+
+    .nav-tab.active {
+        background: #1976d2;
+        color: white;
+        border-color: #1976d2;
+    }
+
     /* Responsive */
     @media (max-width: 768px) {
         .sites-container {
@@ -572,6 +640,16 @@
                 Schiele Maroc - Vue d'ensemble des stations de dessalement et déminéralisation
             </p>
         </div>
+
+        <!-- Navigation Tabs -->
+        <div class="view-navigation">
+            <a href="{% url 'sites:list_filtered' %}" class="nav-tab active">
+                <i class="fas fa-list me-2"></i>Vue Filtrée
+            </a>
+            <a href="{% url 'sites:list_editable' %}" class="nav-tab">
+                <i class="fas fa-edit me-2"></i>Vue d'Édition
+            </a>
+        </div>
         
         <!-- Statistics Bar -->
         <div class="stats-bar">
@@ -602,6 +680,14 @@
             <div class="stat-item stat-mise-en-service">
                 <div class="stat-number">{{ stats.mise_en_service }}</div>
                 <div class="stat-label">Mise en Service</div>
+            </div>
+            <div class="stat-item stat-capacite">
+                <div class="stat-number">{{ stats.capacite_totale|floatformat:0 }} L/s</div>
+                <div class="stat-label">Capacité Totale</div>
+            </div>
+            <div class="stat-item stat-avancement">
+                <div class="stat-number">{{ stats.avancement_moyen|floatformat:1 }}%</div>
+                <div class="stat-label">Avancement Moyen</div>
             </div>
         </div>
 
@@ -734,6 +820,7 @@
                             <th>Statut</th>
                             <th>Avancement</th>
                             <th>Responsable</th>
+                            <th>Commentaires</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
@@ -779,6 +866,18 @@
                                 {% else %}
                                     <span class="text-muted">Non assigné</span>
                                 {% endif %}
+                            </td>
+                            <td>
+                                <div class="comment-cell" title="{{ site.commentaires }}">
+                                    {% if site.commentaires %}
+                                        <div class="comment-preview">{{ site.commentaires|truncatechars:50 }}</div>
+                                        {% if site.commentaires|length > 50 %}
+                                            <small class="text-muted">... ({{ site.commentaires|length }} chars)</small>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </div>
                             </td>
                             <td>
                                 <div class="action-buttons">

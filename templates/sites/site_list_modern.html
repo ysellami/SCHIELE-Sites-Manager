@@ -322,6 +322,14 @@
                 <div class="kpi-label">Terminés</div>
             </div>
         </div>
+        <div class="kpi-card">
+            <div class="kpi-number kpi-capacite">{{ stats.capacite_totale|floatformat:0 }} L/s</div>
+            <div class="kpi-label">Capacité Totale</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-number kpi-avancement">{{ stats.avancement_moyen|floatformat:1 }}%</div>
+            <div class="kpi-label">Avancement Moyen</div>
+        </div>
         
         <!-- Filters -->
         <div class="filters-section">

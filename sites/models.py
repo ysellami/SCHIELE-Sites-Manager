@@ -130,7 +130,15 @@ class Site(models.Model):
     responsable_travaux = models.CharField(_('Responsable Travaux'), max_length=255, blank=True)
 
     # Planning contractuel
-    pv_prevue = models.DateField(_('PV prévue'), null=True, blank=True)
+    pv_prevue = models.DecimalField(
+        _('Prix de vente prévu (MAD)'),
+        max_digits=15,
+        decimal_places=2,
+        validators=[MinValueValidator(0)],
+        null=True,
+        blank=True,
+        help_text=_('Prix de vente prévu du site en MAD')
+    )
     date_de_fin_contractuelle = models.DateField(_('Date de Fin Contractuelle'), null=True, blank=True)
     date_de_fin_prevue = models.DateField(_('Date de fin prévue'), null=True, blank=True)
 

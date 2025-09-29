@@ -17,6 +17,7 @@ urlpatterns = [
     # Import Sites - Nouvelles URLs
     path('sites/import/', views.site_import_list, name='site_import_list'),
     path('sites/import/create/', views.site_import_create, name='site_import_create'),
+    path('sites/clear-table/', views.site_clear_table, name='site_clear_table'),
     path('sites/import/<int:pk>/', views.site_import_detail, name='site_import_detail'),
     path('sites/import/<int:pk>/analyze/', views.site_import_analyze, name='site_import_analyze'),
     path('sites/import/<int:pk>/validate/', views.site_import_validate, name='site_import_validate'),

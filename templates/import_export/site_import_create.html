@@ -109,6 +109,56 @@ input:checked + .slider:before {
             </div>
         </div>
 
+        <!-- Statistiques et Actions -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="card-instagram p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-900 mb-2">Sites Actuels</h3>
+                        <p class="text-3xl font-bold text-blue-600">{{ stats.total_sites|default:0 }}</p>
+                        <p class="text-sm text-gray-600">sites dans la base</p>
+                    </div>
+                    <div class="p-3 bg-blue-100 rounded-full">
+                        <i class="fas fa-database text-blue-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-instagram p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-900 mb-2">Régions</h3>
+                        <p class="text-3xl font-bold text-green-600">{{ stats.total_regions|default:0 }}</p>
+                        <p class="text-sm text-gray-600">régions couvertes</p>
+                    </div>
+                    <div class="p-3 bg-green-100 rounded-full">
+                        <i class="fas fa-map-marker-alt text-green-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action de vidage -->
+            <div class="card-instagram p-6">
+                <div class="text-center">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-2">Actions</h3>
+                    {% if stats.total_sites > 0 %}
+                        <button onclick="confirmClearTable()"
+                                class="w-full bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white px-4 py-2 rounded-lg font-medium transition-all transform hover:scale-105 mb-2">
+                            <i class="fas fa-trash mr-2"></i>
+                            Vider la Table
+                        </button>
+                        <p class="text-xs text-gray-500">Supprime tous les sites</p>
+                    {% else %}
+                        <div class="text-gray-400">
+                            <i class="fas fa-check-circle text-2xl mb-2"></i>
+                            <p class="text-sm">Table vide</p>
+                            <p class="text-xs">Prêt pour import</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
         <!-- Formulaire -->
         <div class="form-card p-8">
             <form method="post" enctype="multipart/form-data" id="importForm">
@@ -297,6 +347,44 @@ input:checked + .slider:before {
     </div>
 </div>
 
+<!-- Formulaire caché pour vidage de table -->
+<form id="clearTableForm" method="post" action="{% url 'import_export:site_clear_table' %}" style="display: none;">
+    {% csrf_token %}
+</form>
+
+<!-- Modal de confirmation -->
+<div id="confirmModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="bg-white rounded-lg shadow-xl max-w-md w-full">
+            <div class="p-6">
+                <div class="flex items-center mb-4">
+                    <div class="p-3 bg-red-100 rounded-full mr-4">
+                        <i class="fas fa-exclamation-triangle text-red-600 text-xl"></i>
+                    </div>
+                    <h3 class="text-lg font-semibold text-gray-900">Confirmer la suppression</h3>
+                </div>
+
+                <p class="text-gray-600 mb-6">
+                    Êtes-vous sûr de vouloir vider complètement la table des sites ?
+                    Cette action supprimera <strong>{{ stats.total_sites|default:0 }} sites</strong>
+                    et ne peut pas être annulée.
+                </p>
+
+                <div class="flex space-x-3">
+                    <button onclick="cancelClearTable()"
+                            class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg transition-colors">
+                        Annuler
+                    </button>
+                    <button onclick="executeClearTable()"
+                            class="flex-1 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg transition-colors">
+                        Vider la table
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const uploadZone = document.getElementById('uploadZone');
@@ -348,5 +436,18 @@ document.addEventListener('DOMContentLoaded', function() {
         return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
     }
 });
+
+// Fonctions pour le vidage de table
+function confirmClearTable() {
+    document.getElementById('confirmModal').classList.remove('hidden');
+}
+
+function cancelClearTable() {
+    document.getElementById('confirmModal').classList.add('hidden');
+}
+
+function executeClearTable() {
+    document.getElementById('clearTableForm').submit();
+}
 </script>
 {% endblock %}

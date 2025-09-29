@@ -3,6 +3,8 @@
 {% block title %}Dashboard - Schiele Maroc Stations FollowUp{% endblock %}
 
 {% block extra_css %}
+<!-- Token CSRF pour les requêtes AJAX -->
+<meta name="csrf-token" content="{{ csrf_token }}">
 <!-- Chart.js -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
@@ -29,6 +31,11 @@
 {% endblock %}
 
 {% block content %}
+<!-- Formulaire CSRF caché pour les requêtes AJAX -->
+<form style="display: none;">
+    {% csrf_token %}
+</form>
+
 <div class="space-y-4">
     <!-- En-tête du dashboard -->
     <div class="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-2xl p-6 text-white">
@@ -40,55 +47,89 @@
             <div class="text-right">
                 <p class="text-blue-100">{{ "now"|date:"l d F Y" }}</p>
                 <p class="text-sm text-blue-200">{{ "now"|date:"H:i" }}</p>
-                <button class="btn-secondary mt-2" onclick="location.reload()">
-                    <i class="fas fa-sync-alt mr-2"></i>
-                    Actualiser
-                </button>
+                <div class="flex space-x-2 mt-2">
+                    <button class="btn-secondary" onclick="location.reload(true)">
+                        <i class="fas fa-sync-alt mr-2"></i>
+                        Actualiser (Force)
+                    </button>
+                    <button class="btn-primary" onclick="refreshKPIs()" id="refresh-kpi-btn">
+                        <i class="fas fa-calculator mr-2"></i>
+                        Recalculer KPI
+                    </button>
+                </div>
+
+                <!-- Statut des KPI -->
+                <div class="mt-2 text-sm text-blue-200" id="kpi-status">
+                    {% if kpi_status %}
+                        <i class="fas fa-info-circle mr-1"></i>
+                        KPI: {{ kpi_status.message }}
+                        {% if last_kpi_update %}
+                            - MAJ: {{ last_kpi_update|date:"H:i:s" }}
+                        {% endif %}
+                    {% endif %}
+                </div>
             </div>
         </div>
     </div>
     
-    <!-- KPIs principaux -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+    <!-- KPIs principaux - Système Automatique -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
         <!-- Total Sites -->
         <div class="card-instagram p-6">
             <div class="flex items-center">
                 <div class="p-3 rounded-full bg-blue-100 text-blue-600">
-                    <i class="fas fa-map-marker-alt text-xl"></i>
+                    <i class="fas fa-building text-xl"></i>
                 </div>
                 <div class="ml-4">
                     <p class="text-sm font-medium text-gray-600">Total Sites</p>
-                    <p class="text-2xl font-bold text-gray-900">163</p>
+                    <p class="text-2xl font-bold text-gray-900" id="total-sites-display">{{ total_sites }}</p>
+                    <p class="text-xs text-gray-500">
+                        {% if kpi_status.status == 'healthy' %}
+                            <i class="fas fa-check-circle text-green-500"></i> KPI à jour
+                        {% else %}
+                            <i class="fas fa-exclamation-triangle text-yellow-500"></i> {{ kpi_status.message }}
+                        {% endif %}
+                    </p>
                 </div>
             </div>
         </div>
-        
+
         <!-- Sites en cours -->
         <div class="card-instagram p-6">
             <div class="flex items-center">
-                <div class="p-3 rounded-full bg-green-100 text-green-600">
+                <div class="p-3 rounded-full bg-yellow-100 text-yellow-600">
                     <i class="fas fa-cogs text-xl"></i>
                 </div>
                 <div class="ml-4">
                     <p class="text-sm font-medium text-gray-600">Sites en cours</p>
-                    <p class="text-2xl font-bold text-gray-900">57 <span class="text-sm text-green-600">(35%)</span></p>
+                    <p class="text-2xl font-bold text-gray-900">{{ sites_en_cours }}
+                        {% if pourcentage_en_cours > 0 %}
+                        <span class="text-sm text-yellow-600">({{ pourcentage_en_cours }}%)</span>
+                        {% endif %}
+                    </p>
+                    <p class="text-xs text-gray-500">Exécution + Mise en service + Mise en eau</p>
                 </div>
             </div>
         </div>
-        
-        <!-- Avancement moyen -->
+
+        <!-- Sites Opérationnels -->
         <div class="card-instagram p-6">
             <div class="flex items-center">
-                <div class="p-3 rounded-full bg-yellow-100 text-yellow-600">
-                    <i class="fas fa-chart-line text-xl"></i>
+                <div class="p-3 rounded-full bg-green-100 text-green-600">
+                    <i class="fas fa-check-circle text-xl"></i>
                 </div>
                 <div class="ml-4">
-                    <p class="text-sm font-medium text-gray-600">Avancement moyen</p>
-                    <p class="text-2xl font-bold text-gray-900">67%</p>
+                    <p class="text-sm font-medium text-gray-600">Sites Opérationnels</p>
+                    <p class="text-2xl font-bold text-gray-900">{{ sites_operationnels }}
+                        {% if pourcentage_operationnels > 0 %}
+                        <span class="text-sm text-green-600">({{ pourcentage_operationnels }}%)</span>
+                        {% endif %}
+                    </p>
+                    <p class="text-xs text-gray-500">Livrés + Réceptionnés</p>
                 </div>
             </div>
         </div>
-        
+
         <!-- Sites en retard -->
         <div class="card-instagram p-6">
             <div class="flex items-center">
@@ -97,12 +138,141 @@
                 </div>
                 <div class="ml-4">
                     <p class="text-sm font-medium text-gray-600">Sites en retard</p>
-                    <p class="text-2xl font-bold text-gray-900">12 <span class="text-sm text-red-600">(7%)</span></p>
+                    <p class="text-2xl font-bold text-gray-900">{{ sites_en_retard }}
+                        {% if pourcentage_en_retard > 0 %}
+                        <span class="text-sm text-red-600">({{ pourcentage_en_retard }}%)</span>
+                        {% endif %}
+                    </p>
+                    <p class="text-xs text-gray-500">Dépassement date contractuelle</p>
                 </div>
             </div>
         </div>
     </div>
-    
+
+    <!-- KPIs secondaires -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+        <!-- Avancement Moyen -->
+        <div class="card-instagram p-6">
+            <div class="flex items-center">
+                <div class="p-3 rounded-full bg-purple-100 text-purple-600">
+                    <i class="fas fa-chart-line text-xl"></i>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-600">Avancement Moyen</p>
+                    <p class="text-2xl font-bold text-gray-900">{{ avancement_moyen }}%</p>
+                    <p class="text-xs text-gray-500">Moyenne pondérée tous sites</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sites Mise en Service -->
+        <div class="card-instagram p-6">
+            <div class="flex items-center">
+                <div class="p-3 rounded-full bg-indigo-100 text-indigo-600">
+                    <i class="fas fa-play-circle text-xl"></i>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-600">Mise en Service</p>
+                    <p class="text-2xl font-bold text-gray-900">{{ sites_mise_en_service }}</p>
+                    <p class="text-xs text-gray-500">Sites en phase de mise en service</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sites Mise en Eau -->
+        <div class="card-instagram p-6">
+            <div class="flex items-center">
+                <div class="p-3 rounded-full bg-cyan-100 text-cyan-600">
+                    <i class="fas fa-tint text-xl"></i>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-600">Mise en Eau</p>
+                    <p class="text-2xl font-bold text-gray-900">{{ sites_mise_en_eau }}</p>
+                    <p class="text-xs text-gray-500">Sites en phase de mise en eau</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sites Bloqués -->
+        <div class="card-instagram p-6">
+            <div class="flex items-center">
+                <div class="p-3 rounded-full bg-orange-100 text-orange-600">
+                    <i class="fas fa-ban text-xl"></i>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-600">Sites Bloqués</p>
+                    <p class="text-2xl font-bold text-gray-900">{{ sites_bloques }}</p>
+                    <p class="text-xs text-gray-500">Sites avec problèmes bloquants</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPIs financiers et tâches -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+        <!-- Budget Total -->
+        <div class="card-instagram p-6">
+            <div class="flex items-center">
+                <div class="p-3 rounded-full bg-emerald-100 text-emerald-600">
+                    <i class="fas fa-coins text-xl"></i>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-600">Budget Total</p>
+                    <p class="text-2xl font-bold text-gray-900">{{ budget_total|floatformat:0 }}</p>
+                    <p class="text-xs text-gray-500">MAD (millions)</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Taux de Facturation -->
+        <div class="card-instagram p-6">
+            <div class="flex items-center">
+                <div class="p-3 rounded-full bg-blue-100 text-blue-600">
+                    <i class="fas fa-file-invoice text-xl"></i>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-600">Taux Facturation</p>
+                    <p class="text-2xl font-bold text-gray-900">{{ taux_facturation }}%</p>
+                    <p class="text-xs text-gray-500">Facturé / Budget</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Taux d'Encaissement -->
+        <div class="card-instagram p-6">
+            <div class="flex items-center">
+                <div class="p-3 rounded-full bg-green-100 text-green-600">
+                    <i class="fas fa-money-bill-wave text-xl"></i>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-600">Taux Encaissement</p>
+                    <p class="text-2xl font-bold text-gray-900">{{ taux_encaissement }}%</p>
+                    <p class="text-xs text-gray-500">Payé / Facturé</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Tâches -->
+        <div class="card-instagram p-6">
+            <div class="flex items-center">
+                <div class="p-3 rounded-full bg-slate-100 text-slate-600">
+                    <i class="fas fa-tasks text-xl"></i>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-600">Total Tâches</p>
+                    <p class="text-2xl font-bold text-gray-900">{{ total_taches }}</p>
+                    <p class="text-xs text-gray-500">
+                        {% if taches_en_retard > 0 %}
+                            <span class="text-red-500">{{ taches_en_retard }} en retard</span>
+                        {% else %}
+                            Toutes à jour
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Contenu principal -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Graphique principal -->
@@ -209,6 +379,139 @@
 
 {% block extra_js %}
 <script>
+// Debug des KPI - SYSTÈME OPTIMISÉ
+console.log('=== SYSTÈME KPI AUTOMATIQUE ===');
+console.log('Total sites (KPI):', '{{ total_sites|default:0 }}');
+console.log('Sites en cours (KPI):', '{{ sites_en_cours|default:0 }}');
+console.log('Sites en retard (KPI):', '{{ sites_en_retard|default:0 }}');
+console.log('Avancement moyen (KPI):', '{{ avancement_moyen|default:0 }}%');
+console.log('Statut KPI:', '{{ kpi_status.status|default:"unknown" }}');
+console.log('Message KPI:', '{{ kpi_status.message|default:"N/A" }}');
+console.log('Dernière MAJ KPI:', '{{ last_kpi_update|date:"Y-m-d H:i:s"|default:"Jamais" }}');
+console.log('Timestamp:', '{{ "now"|date:"Y-m-d H:i:s" }}');
+
+// Fonctions de gestion des KPI
+async function refreshKPIs() {
+    const btn = document.getElementById('refresh-kpi-btn');
+    const statusDiv = document.getElementById('kpi-status');
+
+    // Désactiver le bouton et afficher le chargement
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Calcul en cours...';
+
+    try {
+        // Récupérer le token CSRF de plusieurs sources
+        let csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+        if (!csrfToken) {
+            csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+        }
+        if (!csrfToken) {
+            csrfToken = '{{ csrf_token }}';
+        }
+
+        const response = await fetch('{% url "analytics:refresh_kpis" %}', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrfToken,
+                'Content-Type': 'application/json',
+            }
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+            // Succès - mettre à jour le statut
+            statusDiv.innerHTML = `
+                <i class="fas fa-check-circle mr-1 text-green-300"></i>
+                KPI recalculés avec succès (${result.data.success_count} KPI, ${result.data.duration.toFixed(2)}s)
+                - MAJ: ${new Date().toLocaleTimeString()}
+            `;
+
+            // Recharger la page après 2 secondes
+            setTimeout(() => {
+                location.reload();
+            }, 2000);
+
+        } else {
+            // Erreur
+            statusDiv.innerHTML = `
+                <i class="fas fa-exclamation-triangle mr-1 text-red-300"></i>
+                Erreur: ${result.message}
+            `;
+        }
+
+    } catch (error) {
+        console.error('Erreur lors du rafraîchissement des KPI:', error);
+        statusDiv.innerHTML = `
+            <i class="fas fa-exclamation-triangle mr-1 text-red-300"></i>
+            Erreur de connexion
+        `;
+    } finally {
+        // Réactiver le bouton
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-calculator mr-2"></i>Recalculer KPI';
+    }
+}
+
+// Vérification périodique du statut des KPI
+async function checkKPIStatus() {
+    try {
+        const response = await fetch('{% url "analytics:kpi_status" %}');
+        const result = await response.json();
+
+        if (result.success) {
+            const status = result.data;
+            const statusDiv = document.getElementById('kpi-status');
+
+            // Mettre à jour l'affichage du statut
+            let statusColor = 'text-blue-200';
+            let statusIcon = 'fas fa-info-circle';
+
+            switch (status.status) {
+                case 'healthy':
+                    statusColor = 'text-green-300';
+                    statusIcon = 'fas fa-check-circle';
+                    break;
+                case 'stale':
+                case 'partial':
+                    statusColor = 'text-yellow-300';
+                    statusIcon = 'fas fa-exclamation-triangle';
+                    break;
+                case 'invalid':
+                case 'error':
+                    statusColor = 'text-red-300';
+                    statusIcon = 'fas fa-times-circle';
+                    break;
+            }
+
+            statusDiv.innerHTML = `
+                <i class="${statusIcon} mr-1 ${statusColor}"></i>
+                KPI: ${status.message}
+                ${status.last_update ? `- MAJ: ${new Date(status.last_update).toLocaleTimeString()}` : ''}
+            `;
+        }
+    } catch (error) {
+        console.error('Erreur lors de la vérification du statut KPI:', error);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Vérifier le statut des KPI au chargement
+    checkKPIStatus();
+
+    // Vérifier le statut des KPI toutes les 5 minutes
+    setInterval(checkKPIStatus, 5 * 60 * 1000);
+
+    // Ajouter le token CSRF si pas présent
+    if (!document.querySelector('[name=csrfmiddlewaretoken]')) {
+        const csrfToken = document.createElement('input');
+        csrfToken.type = 'hidden';
+        csrfToken.name = 'csrfmiddlewaretoken';
+        csrfToken.value = '{{ csrf_token }}';
+        document.body.appendChild(csrfToken);
+    }
+});
+
 document.addEventListener('DOMContentLoaded', function() {
     // Graphique d'évolution des projets
     const ctx = document.getElementById('evolutionChart').getContext('2d');

@@ -2,6 +2,10 @@ from django.contrib import admin
 from django.utils.html import format_html
 from .models import FormatImportExport, ImportExportSession
 
+# Seuls les modèles essentiels sont conservés :
+# - FormatImportExport : Configuration des formats supportés
+# - ImportExportSession : Historique unifié des opérations
+
 
 @admin.register(FormatImportExport)
 class FormatImportExportAdmin(admin.ModelAdmin):
